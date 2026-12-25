@@ -1,0 +1,3417 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#eae4d8">
+  <meta name="description" content="Pocket Kalimba — a walnut 17-key C-major thumb piano synthesized in real time with Web Audio. Multi-touch, glissando, numbered/letter labels, and 3 guided melodies. Fully offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Pocket Kalimba">
+  <meta property="og:description" content="A tactile 17-key C-major walnut kalimba synthesized offline with Karplus-Strong physical resonance, multi-touch glissando, and guided melodies.">
+  <title>Pocket Kalimba</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #eae4d8;
+  --surface: #f7f3eb;
+  --ink: #2b241d;
+  --ink-soft: #635649;
+  --accent: #a66f34;
+  --accent-bright: #d99b44;
+  --line: #d6ccbd;
+  --radius: 12px;
+  --tap-min: 44px;
+  --top-gap: 24px;
+  --walnut-deep: #342115;
+  --walnut-mid: #533622;
+  --walnut-light: #6e4930;
+  --maple: #d9c29e;
+  --steel-a: #d8d9db;
+  --steel-b: #a5a8ad;
+  --steel-c: #eceeef;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root {
+    --top-gap: clamp(18px, 3.6svh, 46px);
+  }
+}
+
+@media (max-height: 500px) {
+  :root {
+    --top-gap: 10px;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background:
+    radial-gradient(circle at 50% 24%, #f2ede3 0%, #eae4d8 58%, #dfd7c8 100%);
+  color: var(--ink);
+}
+
+body {
+  padding:
+    calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+    max(12px, env(safe-area-inset-right, 0px))
+    max(12px, env(safe-area-inset-bottom, 0px))
+    max(12px, env(safe-area-inset-left, 0px));
+  display: flex;
+  justify-content: center;
+  overflow-x: hidden;
+}
+
+.shell {
+  width: min(100%, 58rem);
+  min-width: 0;
+  min-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - var(--top-gap) - 12px);
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: clamp(8px, 1.5vh, 14px);
+}
+
+/* Header */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.title-group {
+  display: flex;
+  align-items: baseline;
+  gap: 8px 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.title-group strong {
+  font-size: clamp(1.05rem, 2.2vw, 1.25rem);
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
+}
+
+.meta-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+  user-select: text;
+}
+
+#version {
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+.byline {
+  font-size: 0.8rem;
+  color: #6b5e50;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 1px solid #cfc4b3;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 6px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 120ms ease, border-color 120ms ease, transform 80ms ease;
+}
+
+button:hover, select:hover, #offline:hover {
+  background: #fffcf6;
+  border-color: #b7a790;
+}
+
+button:active {
+  transform: scale(0.97);
+}
+
+:focus-visible {
+  outline: 3px solid #7d5221;
+  outline-offset: 2px;
+}
+
+#language {
+  min-width: max(7.4rem, 118px);
+  max-width: 11rem;
+  font-size: 0.92rem;
+  white-space: nowrap;
+}
+
+#help {
+  width: var(--tap-min);
+  font-weight: 650;
+  font-size: 1.05rem;
+}
+
+/* Minimal control strip */
+.control-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.readout-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap-min);
+  min-width: 7.4rem;
+  padding: 4px 10px;
+  border-radius: var(--radius);
+  background: #dfd7c9;
+  border: 1px solid #cfc4b3;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.note-readout {
+  font-size: 0.98rem;
+  font-weight: 650;
+  min-width: 3.4rem;
+  text-align: center;
+  color: #2b241d;
+}
+
+.step-readout {
+  font-size: 0.82rem;
+  color: #5c4f41;
+  min-width: 2.8rem;
+  text-align: right;
+}
+
+.pill-btn {
+  padding: 6px 11px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.song-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+  min-width: 0;
+  flex: 1 1 auto;
+  justify-content: flex-end;
+}
+
+#songSelect {
+  min-width: 0;
+  flex: 0 1 12.5rem;
+  max-width: 100%;
+  font-size: 0.9rem;
+  text-overflow: ellipsis;
+}
+
+.icon-btn {
+  width: var(--tap-min);
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.icon-btn[aria-pressed="true"] {
+  background: var(--walnut-mid);
+  border-color: var(--walnut-deep);
+  color: #f8eedf;
+}
+
+.icon-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Main instrument stage */
+.stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  width: 100%;
+  padding-block: 4px;
+}
+
+.kalimba {
+  width: 100%;
+  max-width: 54rem;
+  height: min(100%, 34rem);
+  min-height: clamp(320px, 58dvh, 520px);
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+}
+
+.kalimba-body {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: clamp(22px, 4vw, 40px) clamp(22px, 4vw, 40px) clamp(34px, 6vw, 62px) clamp(34px, 6vw, 62px);
+  background:
+    linear-gradient(180deg, #65422c 0%, #4f3320 42%, #3f2718 82%, #2d1b10 100%);
+  box-shadow:
+    0 24px 48px rgba(34, 21, 12, 0.30),
+    0 6px 14px rgba(34, 21, 12, 0.24),
+    inset 0 2px 2px rgba(235, 198, 158, 0.24),
+    inset 0 -8px 20px rgba(18, 10, 5, 0.48),
+    inset 8px 0 18px rgba(25, 14, 7, 0.28),
+    inset -8px 0 18px rgba(25, 14, 7, 0.28);
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: clamp(14px, 2.5vw, 24px) clamp(8px, 1.8vw, 22px) clamp(12px, 2vw, 18px);
+}
+
+/* Layered American black walnut wood grain (zero external assets / URLs) */
+.kalimba-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.42;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(22, 11, 5, 0.22) 0px,
+      rgba(22, 11, 5, 0.0) 6px,
+      rgba(146, 98, 60, 0.14) 11px,
+      rgba(20, 10, 4, 0.0) 19px,
+      rgba(28, 15, 8, 0.20) 27px
+    ),
+    repeating-linear-gradient(
+      88deg,
+      rgba(196, 140, 92, 0.08) 0px,
+      rgba(196, 140, 92, 0.0) 17px,
+      rgba(16, 8, 3, 0.16) 33px,
+      rgba(16, 8, 3, 0.0) 48px
+    ),
+    radial-gradient(ellipse at 50% 44%, rgba(184, 128, 82, 0.22) 0%, transparent 66%);
+}
+
+/* Top bridge / saddle / pressure bar */
+.kalimba-bridge-top {
+  position: relative;
+  z-index: 5;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  margin-inline: clamp(4px, 1vw, 12px);
+  border-radius: 5px;
+  background:
+    linear-gradient(180deg, #ead6b6 0%, #c8a87b 52%, #8e6d43 100%);
+  box-shadow:
+    0 4px 8px rgba(15, 8, 4, 0.56),
+    inset 0 1px 1px rgba(255, 248, 234, 0.72),
+    inset 0 -1px 2px rgba(72, 48, 22, 0.45);
+  justify-content: space-between;
+  padding-inline: 10px;
+}
+
+.saddle {
+  flex: 1;
+  height: 3px;
+  margin-inline: 10px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, rgba(84, 58, 28, 0.35), rgba(255, 246, 224, 0.55), rgba(84, 58, 28, 0.35));
+  pointer-events: none;
+}
+
+.screw {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background:
+    linear-gradient(135deg, #d7b77e 0%, #836230 100%);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.52),
+    inset 0 1px 1px rgba(255, 240, 206, 0.58);
+  position: relative;
+}
+
+.screw::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  top: 4.5px;
+  height: 1.8px;
+  background: rgba(45, 31, 14, 0.72);
+  transform: rotate(-28deg);
+  border-radius: 1px;
+}
+
+/* Carved center soundhole & maple double rosette */
+.kalimba-soundhole {
+  position: absolute;
+  left: 50%;
+  top: 66%;
+  width: clamp(136px, 26vmin, 228px);
+  height: clamp(136px, 26vmin, 228px);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    radial-gradient(circle at 50% 42%, #1d120b 0%, #120b07 58%, #0a0604 100%);
+  box-shadow:
+    inset 0 12px 24px rgba(0, 0, 0, 0.85),
+    inset 0 -3px 8px rgba(155, 110, 74, 0.16),
+    0 1px 2px rgba(235, 198, 158, 0.18);
+}
+
+.rosette-outer, .rosette-inner {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.rosette-outer {
+  inset: -11px;
+  border: 2px solid rgba(224, 196, 152, 0.62);
+}
+
+.rosette-inner {
+  inset: -5px;
+  border: 1px solid rgba(212, 178, 128, 0.42);
+}
+
+.hole-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(circle, rgba(226, 162, 74, 0.34) 0%, rgba(226, 162, 74, 0.0) 70%);
+  transition: opacity 280ms ease-out;
+}
+
+.hole-glow.pulse {
+  opacity: 1;
+  transition: opacity 40ms ease-out;
+}
+
+/* 17 spring steel tines */
+.kalimba-keybed {
+  position: relative;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: repeat(17, minmax(0, 1fr));
+  align-items: start;
+  gap: clamp(2px, 0.5vw, 6px);
+  padding: 0 clamp(6px, 1.2vw, 18px);
+  margin-top: -5px;
+  min-height: 0;
+  /* Prevent browser scrolling/selection only inside the interactive tine surface */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tine {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  height: calc(var(--tine-len, 1) * clamp(210px, 44dvh, 355px));
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 0 clamp(10px, 2vh, 18px) 0;
+  border: 0;
+  border-radius: 2px 2px 999px 999px;
+  cursor: pointer;
+  transform-origin: center 6px;
+  touch-action: none;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.16) 0px,
+      rgba(255, 255, 255, 0.0) 1px,
+      rgba(60, 65, 72, 0.10) 2px
+    ),
+    linear-gradient(
+      90deg,
+      #8e939a 0%,
+      #dde0e3 26%,
+      #f2f4f6 44%,
+      #b7bcc2 74%,
+      #7c828a 100%
+    );
+  color: #212428;
+  box-shadow:
+    0 9px 14px rgba(14, 7, 3, 0.48),
+    0 2px 3px rgba(14, 7, 3, 0.42),
+    inset 0 8px 10px rgba(32, 24, 18, 0.24),
+    inset 0 -3px 5px rgba(255, 255, 255, 0.48);
+  transition: filter 100ms ease, box-shadow 120ms ease;
+}
+
+/* Subtle warm-brass tint on standard reference tines (C4, B4, C5, A5, B5) */
+.tine.marked {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 250, 240, 0.20) 0px,
+      rgba(255, 250, 240, 0.0) 1px,
+      rgba(86, 62, 34, 0.10) 2px
+    ),
+    linear-gradient(
+      90deg,
+      #9d896e 0%,
+      #e6d7be 26%,
+      #f6ecdb 45%,
+      #c4af90 76%,
+      #897558 100%
+    );
+  color: #2b2116;
+}
+
+/* Extended invisible touch padding so slim outer tines stay comfortable on phones */
+.tine::before {
+  content: "";
+  position: absolute;
+  inset: -4px -2px -12px -2px;
+}
+
+.tine:hover {
+  filter: brightness(1.06);
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.18) 0px,
+      rgba(255, 255, 255, 0.0) 1px,
+      rgba(60, 65, 72, 0.08) 2px
+    ),
+    linear-gradient(
+      90deg,
+      #969ba2 0%,
+      #e5e7ea 26%,
+      #f7f8f9 44%,
+      #c1c6cc 74%,
+      #868c94 100%
+    );
+}
+
+.tine.marked:hover {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 250, 240, 0.22) 0px,
+      rgba(255, 250, 240, 0.0) 1px,
+      rgba(86, 62, 34, 0.08) 2px
+    ),
+    linear-gradient(
+      90deg,
+      #a89275 0%,
+      #ede0ca 26%,
+      #fbf3e4 45%,
+      #ceba9b 76%,
+      #947f61 100%
+    );
+}
+
+.tine:active {
+  transform: none;
+}
+
+/* Guided melody target glow (warm amber-gold matching walnut) */
+.tine.guide {
+  box-shadow:
+    0 0 0 2px #f2be62,
+    0 0 20px rgba(242, 186, 78, 0.85),
+    0 9px 14px rgba(14, 7, 3, 0.48),
+    inset 0 -10px 18px rgba(235, 168, 52, 0.45);
+  background:
+    linear-gradient(
+      90deg,
+      #d6a149 0%,
+      #ffe5a5 32%,
+      #fff4d1 50%,
+      #e7b762 80%,
+      #bc8934 100%
+    );
+  color: #2b1a04;
+}
+
+.tine.struck {
+  filter: brightness(1.12);
+}
+
+.tine.vibrating {
+  animation: tine-pluck 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes tine-pluck {
+  0% { transform: translateY(3px) rotate(0deg) scaleY(1.015); }
+  14% { transform: translateY(0px) rotate(1.5deg) scaleY(0.992); }
+  29% { transform: translateY(0px) rotate(-1.15deg) scaleY(1.006); }
+  45% { transform: translateY(0px) rotate(0.75deg) scaleY(0.997); }
+  62% { transform: translateY(0px) rotate(-0.42deg); }
+  80% { transform: translateY(0px) rotate(0.18deg); }
+  100% { transform: translateY(0px) rotate(0deg); }
+}
+
+/* Engraved tine labels (jianpu with octave dots + note name) */
+.tine-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  pointer-events: none;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.tine-dots {
+  height: 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1.5px;
+}
+
+.oct-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.tine-num {
+  font-size: clamp(0.68rem, 1.45vw, 0.92rem);
+  font-weight: 700;
+}
+
+.tine-note {
+  font-size: clamp(0.5rem, 1.05vw, 0.72rem);
+  font-weight: 600;
+  opacity: 0.78;
+}
+
+.tine-keyhint {
+  margin-top: 2px;
+  font-size: 0.56rem;
+  opacity: 0.42;
+  font-weight: 500;
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 720px) {
+  .tine-keyhint {
+    display: block;
+  }
+}
+
+.kalimba-keybed[data-labels="num"] .tine-note {
+  display: none;
+}
+
+.kalimba-keybed[data-labels="note"] .tine-dots,
+.kalimba-keybed[data-labels="note"] .tine-num {
+  display: none;
+}
+
+.kalimba-keybed[data-labels="note"] .tine-note {
+  font-size: clamp(0.58rem, 1.25vw, 0.82rem);
+  opacity: 0.95;
+  font-weight: 700;
+}
+
+.kalimba-thumb-hint {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  font-size: 0.78rem;
+  color: rgba(235, 214, 184, 0.68);
+  padding-top: 6px;
+  letter-spacing: 0.02em;
+  min-height: 1.2em;
+  user-select: text;
+}
+
+/* Non-shifting floating toast */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(20px, env(safe-area-inset-bottom, 0px) + 14px);
+  transform: translateX(-50%);
+  background: #2b2118;
+  color: #f6efe4;
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  box-shadow: 0 8px 24px rgba(24, 16, 10, 0.3);
+  z-index: 40;
+  pointer-events: none;
+  max-width: min(92vw, 24rem);
+  text-align: center;
+}
+
+.error-banner {
+  position: fixed;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom, 0px) + 12px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: #4e231c;
+  color: #fff4ef;
+  font-size: 0.88rem;
+  z-index: 50;
+  max-width: min(94vw, 30rem);
+}
+
+.error-banner[hidden], .toast[hidden], [hidden] {
+  display: none !important;
+}
+
+/* Help dialog */
+dialog {
+  color: var(--ink);
+  width: min(92vw, 29rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid #d5cab8;
+  border-radius: 18px;
+  background: #fbf8f1;
+  padding: 18px 20px;
+  box-shadow: 0 24px 60px rgba(32, 22, 12, 0.28);
+}
+
+dialog::backdrop {
+  background: rgba(32, 25, 18, 0.42);
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+dialog h2 {
+  margin: 0;
+  font-size: 1.18rem;
+}
+
+dialog h3 {
+  margin: 14px 0 6px;
+  font-size: 0.96rem;
+}
+
+dialog p {
+  margin: 4px 0 10px;
+  font-size: 0.93rem;
+  line-height: 1.52;
+}
+
+.share-top {
+  margin-bottom: 12px;
+}
+
+.share-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--walnut-mid);
+  border-color: var(--walnut-deep);
+  color: #f8efe1;
+  font-weight: 600;
+}
+
+.share-btn:hover {
+  background: #644129;
+  border-color: var(--walnut-deep);
+}
+
+.share-fallback {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #efe8da;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.prefs-card {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 8px 0 12px;
+  margin-bottom: 12px;
+}
+
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 46px;
+  padding-block: 4px;
+  font-size: 0.93rem;
+}
+
+.pref-row select {
+  min-width: 8.5rem;
+  max-width: 55%;
+  font-size: 0.9rem;
+}
+
+.range-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 9.5rem;
+}
+
+.range-wrap input[type="range"] {
+  width: 6.5rem;
+  min-height: 44px;
+  accent-color: var(--walnut-mid);
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.range-wrap output {
+  min-width: 2.8rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+}
+
+.pref-check input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  accent-color: var(--walnut-mid);
+  cursor: pointer;
+}
+
+.help-copy {
+  margin-bottom: 12px;
+}
+
+#offline {
+  display: block;
+  margin-top: 12px;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+#update[hidden] {
+  display: none;
+}
+
+#update {
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+
+#update:disabled {
+  opacity: 0.6;
+}
+
+#updateStatus:not(:empty) {
+  display: block;
+  margin-block: 6px;
+  font-size: 0.9rem;
+}
+
+#versions {
+  margin-block: 1rem;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 12px;
+  min-height: 46px;
+  font-weight: 600;
+  cursor: pointer;
+  color: #5e3d1d;
+}
+
+#versions[open] {
+  padding-bottom: 10px;
+}
+
+#versions p {
+  margin: 6px 0 12px;
+  font-size: 0.9rem;
+}
+
+.current-version {
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+#pastVersions {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+#pastVersions li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+#pastVersions div {
+  flex: 1 0 6rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+#pastVersions time {
+  display: block;
+  font-weight: 400;
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+}
+
+#pastVersions a, #allVersions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  color: inherit;
+  background: #ece5d8;
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 10px;
+  min-width: 48px;
+  min-height: 44px;
+  border: 0;
+}
+
+#pastVersions span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 2 0 max-content;
+  max-width: 100%;
+}
+
+#allVersions {
+  width: 100%;
+  margin-top: 4px;
+}
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 10px;
+  font-size: 0.9rem;
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: #5e3d1d;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.8rem;
+}
+
+/* Mobile portrait ergonomics */
+@media (max-width: 600px) {
+  .topbar {
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .title-group {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+
+  .header-actions {
+    gap: 6px;
+  }
+
+  #language {
+    min-width: 7.4rem;
+    max-width: 9.2rem;
+    font-size: 0.86rem;
+    padding-inline: 8px;
+  }
+
+  .control-strip {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .readout-box {
+    min-width: 6.4rem;
+    padding-inline: 8px;
+  }
+
+  .song-group {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+
+  #songSelect {
+    flex: 1 1 auto;
+    max-width: none;
+  }
+
+  .kalimba {
+    min-height: clamp(320px, 56dvh, 470px);
+  }
+
+  .kalimba-body {
+    padding: 16px 8px 14px;
+    border-radius: 24px 24px 40px 40px;
+  }
+
+  .kalimba-bridge-top {
+    margin-inline: 2px;
+    height: 18px;
+    padding-inline: 8px;
+  }
+
+  .kalimba-keybed {
+    gap: 1.5px;
+    padding-inline: 6px;
+    margin-top: -4px;
+  }
+
+  .tine {
+    height: calc(var(--tine-len, 1) * clamp(205px, 40dvh, 330px));
+    padding-bottom: 8px;
+  }
+
+  .tine-num {
+    font-size: 0.62rem;
+  }
+
+  .tine-note {
+    font-size: 0.44rem;
+  }
+
+  .kalimba-keybed[data-labels="note"] .tine-note {
+    font-size: 0.48rem;
+    letter-spacing: -0.04em;
+  }
+}
+
+/* Mobile landscape compact layout */
+@media (max-height: 460px) {
+  .shell {
+    gap: 6px;
+  }
+
+  .kalimba {
+    min-height: 230px;
+    height: auto;
+  }
+
+  .kalimba-body {
+    padding: 10px 10px 8px;
+  }
+
+  .tine {
+    height: calc(var(--tine-len, 1) * 185px);
+  }
+
+  .kalimba-thumb-hint {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="title-group">
+        <strong id="appTitle" data-text="appName">Pocket Kalimba</strong>
+        <span class="meta-line" dir="ltr">
+          <small id="version">v001 · Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="header-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="control-strip" aria-label="Instrument controls">
+      <div class="readout-box" aria-live="polite" aria-atomic="true">
+        <span id="noteReadout" class="note-readout" dir="ltr">—</span>
+        <span id="stepReadout" class="step-readout" dir="ltr"></span>
+      </div>
+
+      <button id="labelToggle" type="button" class="pill-btn" aria-label="Toggle labels">
+        <span id="labelModeText" dir="ltr">123·C</span>
+      </button>
+
+      <div class="song-group">
+        <select id="songSelect" aria-label="Melody"></select>
+        <button id="demoToggle" type="button" class="icon-btn" aria-label="Play demo" aria-pressed="false">
+          <svg id="demoIconPlay" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>
+          </svg>
+          <svg id="demoIconStop" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" hidden>
+            <rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <section class="stage" aria-label="17-key C-major kalimba">
+      <div class="kalimba" dir="ltr">
+        <div class="kalimba-body">
+          <div class="kalimba-grain" aria-hidden="true"></div>
+          <div class="kalimba-bridge-top" aria-hidden="true">
+            <span class="screw screw-left"></span>
+            <span class="saddle"></span>
+            <span class="screw screw-right"></span>
+          </div>
+          <div class="kalimba-soundhole" aria-hidden="true">
+            <span class="rosette-outer"></span>
+            <span class="rosette-inner"></span>
+            <span class="hole-glow" id="holeGlow"></span>
+          </div>
+          <div class="kalimba-keybed" id="tineBed" role="group" aria-label="Kalimba tines"></div>
+          <div class="kalimba-thumb-hint" id="hintText" data-text="playHint"></div>
+        </div>
+      </div>
+    </section>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <div id="errorBanner" class="error-banner" role="alert" hidden>
+      <span data-text="errorFallback">Something went wrong. Reset settings to recover.</span>
+      <button id="errorReset" type="button" data-text="resetPrefs">Reset settings</button>
+    </div>
+  </main>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <div class="share-top">
+      <button id="shareBtn" type="button" class="share-btn">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/>
+          <polyline points="16 6 12 2 8 6"/>
+          <line x1="12" y1="2" x2="12" y2="15"/>
+        </svg>
+        <span data-text="shareApp">Share Pocket Kalimba</span>
+      </button>
+      <p id="shareFallback" class="share-fallback" hidden></p>
+    </div>
+
+    <div class="prefs-card">
+      <h3 data-text="prefsTitle">Preferences</h3>
+      <label class="pref-row">
+        <span data-text="volumeLabel">Volume</span>
+        <span class="range-wrap">
+          <input id="volumeRange" type="range" min="0" max="100" step="1" value="80">
+          <output id="volumeValue" dir="ltr">80%</output>
+        </span>
+      </label>
+      <label class="pref-row">
+        <span data-text="toneLabel">Tone</span>
+        <select id="toneSelect"></select>
+      </label>
+      <label class="pref-row">
+        <span data-text="sustainLabel">Resonance</span>
+        <select id="sustainSelect"></select>
+      </label>
+      <label class="pref-row">
+        <span data-text="labelStyle">Key labels</span>
+        <select id="labelSelect"></select>
+      </label>
+      <label class="pref-row pref-check">
+        <span data-text="hapticLabel">Haptic touch feedback</span>
+        <input id="hapticToggle" type="checkbox" checked>
+      </label>
+    </div>
+
+    <div class="help-copy">
+      <p data-text="helpIntro"></p>
+      <p data-text="helpGuide"></p>
+      <p data-text="helpAudio"></p>
+      <p data-text="helpKeyboard"></p>
+    </div>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=pocket-kalimba&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "appName": "Pocket Kalimba",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "moreApps": "More apps by TaiOne ↗",
+    "feedback": "Report issue / suggestion / wish",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "shareApp": "Share Pocket Kalimba",
+    "shareText": "Play a 17-key walnut kalimba right in your browser, fully offline.",
+    "copied": "Link copied",
+    "melodyLabel": "Melody",
+    "freePlay": "Free play",
+    "songTwinkle": "Twinkle Twinkle",
+    "songOde": "Ode to Joy",
+    "songBee": "Lightly Row",
+    "playDemo": "Play demo",
+    "stopDemo": "Stop demo",
+    "labelToggleAria": "Cycle key label style",
+    "labelBoth": "Both (1·C)",
+    "labelNum": "Numbered (123)",
+    "labelNote": "Notes (CDE)",
+    "playHint": "Tap or slide across the tines to play",
+    "melodyComplete": "Melody complete",
+    "prefsTitle": "Preferences",
+    "volumeLabel": "Volume",
+    "toneLabel": "Tone",
+    "toneWarm": "Warm walnut",
+    "toneBright": "Bright steel",
+    "toneSoft": "Soft evening",
+    "sustainLabel": "Resonance",
+    "sustainStd": "Standard",
+    "sustainLong": "Long",
+    "labelStyle": "Key labels",
+    "hapticLabel": "Haptic touch feedback",
+    "helpIntro": "A 17-key C-major kalimba modeled after a walnut box instrument. Every tone is synthesized live with Web Audio physical resonance and zero audio downloads.",
+    "helpGuide": "Pick a melody above the tines to highlight the next key to pluck. Use the play button to listen to a guided demonstration.",
+    "helpAudio": "If no sound plays on a phone or tablet, check the silent switch and media volume. Audio starts only after your first tap.",
+    "helpKeyboard": "Desktop keyboard: Z–M (C4–B4), A–J (C5–B5), Q–E (C6–E6).",
+    "errorFallback": "Something went wrong. Reset settings to recover.",
+    "resetPrefs": "Reset settings",
+    "prefsResetDone": "Settings reset"
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "appName": "口袋拇指琴",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "moreApps": "查看 TaiOne 的其他應用程式 ↗",
+    "feedback": "回報問題／建議／敲碗",
+    "clear": "清除",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "shareApp": "分享口袋拇指琴",
+    "shareText": "免安裝、完全離線的 17 鍵胡桃木拇指琴，打開就能彈。",
+    "copied": "已複製連結",
+    "melodyLabel": "示範旋律",
+    "freePlay": "自由彈奏",
+    "songTwinkle": "小星星",
+    "songOde": "歡樂頌",
+    "songBee": "小蜜蜂",
+    "playDemo": "播放示範",
+    "stopDemo": "停止示範",
+    "labelToggleAria": "切換琴鍵標記",
+    "labelBoth": "簡譜＋音名",
+    "labelNum": "簡譜（123）",
+    "labelNote": "音名（CDE）",
+    "playHint": "輕點彈片撥奏，左右滑過可連音滑奏",
+    "melodyComplete": "旋律完成",
+    "prefsTitle": "偏好設定",
+    "volumeLabel": "音量",
+    "toneLabel": "音色",
+    "toneWarm": "溫潤木箱",
+    "toneBright": "清亮鋼片",
+    "toneSoft": "柔和夜奏",
+    "sustainLabel": "共鳴延音",
+    "sustainStd": "標準",
+    "sustainLong": "長共鳴",
+    "labelStyle": "琴鍵標記",
+    "hapticLabel": "觸控震動回饋",
+    "helpIntro": "以黑胡桃木共鳴箱與 17 鍵 C 大調鋼片設計，聲音完全由 Web Audio 物理泛音與波導即時合成，無須載入音檔。",
+    "helpGuide": "選擇上方示範旋律後，目標彈片會亮起琥珀微光引導跟彈；按播放鈕可聆聽自動示範。",
+    "helpAudio": "若手機或平板沒有聲音，請檢查側邊靜音開關與媒體音量。聲音只在第一次操作後啟動。",
+    "helpKeyboard": "電腦鍵盤：Z–M（C4–B4）、A–J（C5–B5）、Q–E（C6–E6）。",
+    "errorFallback": "發生未預期錯誤，可重設設定後恢復使用。",
+    "resetPrefs": "重設設定",
+    "prefsResetDone": "設定已重設"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "appName": "口袋拇指琴",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "moreApps": "查看 TaiOne 的其他应用 ↗",
+    "feedback": "反馈问题／建议／许愿",
+    "clear": "清除",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "shareApp": "分享口袋拇指琴",
+    "shareText": "免安装、完全离线的 17 键胡桃木拇指琴，打开就能弹。",
+    "copied": "已复制链接",
+    "melodyLabel": "示范旋律",
+    "freePlay": "自由弹奏",
+    "songTwinkle": "小星星",
+    "songOde": "欢乐颂",
+    "songBee": "小蜜蜂",
+    "playDemo": "播放示范",
+    "stopDemo": "停止示范",
+    "labelToggleAria": "切换琴键标记",
+    "labelBoth": "简谱＋音名",
+    "labelNum": "简谱（123）",
+    "labelNote": "音名（CDE）",
+    "playHint": "轻点弹片拨奏，左右滑过可连音滑奏",
+    "melodyComplete": "旋律完成",
+    "prefsTitle": "偏好设置",
+    "volumeLabel": "音量",
+    "toneLabel": "音色",
+    "toneWarm": "温润木箱",
+    "toneBright": "清亮钢片",
+    "toneSoft": "柔和夜奏",
+    "sustainLabel": "共鸣延音",
+    "sustainStd": "标准",
+    "sustainLong": "长共鸣",
+    "labelStyle": "琴键标记",
+    "hapticLabel": "触控震动反馈",
+    "helpIntro": "以黑胡桃木共鸣箱与 17 键 C 大调钢片设计，声音由 Web Audio 物理泛音与波导实时合成，无需音频文件。",
+    "helpGuide": "选择示范旋律后，目标弹片会亮起琥珀微光引导跟弹；点播放按钮可听自动示范。",
+    "helpAudio": "若手机或平板无声，请检查静音开关与媒体音量。声音仅在首次操作后启动。",
+    "helpKeyboard": "电脑键盘：Z–M（C4–B4）、A–J（C5–B5）、Q–E（C6–E6）。",
+    "errorFallback": "发生意外错误，可重置设置后恢复使用。",
+    "resetPrefs": "重置设置",
+    "prefsResetDone": "设置已重置"
+  },
+  "ja": {
+    "name": "日本語",
+    "appName": "ポケットカリンバ",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "moreApps": "TaiOne の他のアプリを見る ↗",
+    "feedback": "不具合報告・ご提案・リクエスト",
+    "clear": "クリア",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "shareApp": "ポケットカリンバを共有",
+    "shareText": "完全オフラインで弾ける17鍵ウォールナット・カリンバ。",
+    "copied": "リンクをコピーしました",
+    "melodyLabel": "メロディ",
+    "freePlay": "フリー演奏",
+    "songTwinkle": "きらきら星",
+    "songOde": "歓喜の歌",
+    "songBee": "ぶんぶんぶん",
+    "playDemo": "デモ再生",
+    "stopDemo": "停止",
+    "labelToggleAria": "キー表示の切り替え",
+    "labelBoth": "両方（1・C）",
+    "labelNum": "数字（123）",
+    "labelNote": "音名（CDE）",
+    "playHint": "キーをタップ、またはなぞってグリッサンド演奏",
+    "melodyComplete": "演奏完了",
+    "prefsTitle": "環境設定",
+    "volumeLabel": "音量",
+    "toneLabel": "音色",
+    "toneWarm": "ウォームウッド",
+    "toneBright": "ブライトスチール",
+    "toneSoft": "ソフトトーン",
+    "sustainLabel": "余韻",
+    "sustainStd": "標準",
+    "sustainLong": "長め",
+    "labelStyle": "キー表記",
+    "hapticLabel": "タッチ振動",
+    "helpIntro": "ウォールナット材をイメージした17鍵Cメジャーのカリンバ。音は Web Audio でリアルタイム合成されるため音声ファイル不要です。",
+    "helpGuide": "曲を選ぶと次に弾くキーが光ります。再生ボタンでお手本演奏も聴けます。",
+    "helpAudio": "音が出ない場合はマナーモードとメディア音量を確認してください。最初の操作で音が有効になります。",
+    "helpKeyboard": "キーボード：Z–M（C4–B4）、A–J（C5–B5）、Q–E（C6–E6）。",
+    "errorFallback": "エラーが発生しました。設定をリセットして戻せます。",
+    "resetPrefs": "設定をリセット",
+    "prefsResetDone": "設定をリセットしました"
+  },
+  "ko": {
+    "name": "한국어",
+    "appName": "포켓 칼림바",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "moreApps": "TaiOne의 다른 앱 보기 ↗",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청",
+    "clear": "초기화",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "shareApp": "포켓 칼림바 공유",
+    "shareText": "설치 없이 오프라인으로 연주하는 17키 월넛 칼림바.",
+    "copied": "링크를 복사했습니다",
+    "melodyLabel": "멜로디",
+    "freePlay": "자유 연주",
+    "songTwinkle": "작은 별",
+    "songOde": "환희의 송가",
+    "songBee": "꿀벌",
+    "playDemo": "데모 재생",
+    "stopDemo": "정지",
+    "labelToggleAria": "건반 표기 전환",
+    "labelBoth": "모두 (1·C)",
+    "labelNum": "숫자 (123)",
+    "labelNote": "음명 (CDE)",
+    "playHint": "건반을 누르거나 밀어서 글리산도로 연주하세요",
+    "melodyComplete": "연주 완료",
+    "prefsTitle": "환경설정",
+    "volumeLabel": "음량",
+    "toneLabel": "음색",
+    "toneWarm": "따뜻한 호두나무",
+    "toneBright": "맑은 강철",
+    "toneSoft": "부드러운 밤",
+    "sustainLabel": "울림 길이",
+    "sustainStd": "표준",
+    "sustainLong": "길게",
+    "labelStyle": "건반 표기",
+    "hapticLabel": "촉각 진동 피드백",
+    "helpIntro": "호두나무 울림통과 17키 C장조 강철 건반을 Web Audio 물리 합성으로 구현해 음원 파일 없이 작동합니다.",
+    "helpGuide": "곡을 고르면 다음 건반에 불이 켜집니다. 재생 버튼으로 데모를 들을 수 있습니다.",
+    "helpAudio": "소리가 나지 않으면 무음 스위치와 미디어 음량을 확인하세요. 첫 터치 후 소리가 시작됩니다.",
+    "helpKeyboard": "키보드: Z–M(C4–B4), A–J(C5–B5), Q–E(C6–E6).",
+    "errorFallback": "오류가 발생했습니다. 설정을 초기화해 복구하세요.",
+    "resetPrefs": "설정 초기화",
+    "prefsResetDone": "설정이 초기화되었습니다"
+  },
+  "es": {
+    "name": "Español",
+    "appName": "Kalimba de bolsillo",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "moreApps": "Más apps de TaiOne ↗",
+    "feedback": "Reportar problema / sugerencia / idea",
+    "clear": "Borrar",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "shareApp": "Compartir Kalimba de bolsillo",
+    "shareText": "Toca una kalimba de nogal de 17 teclas sin conexión desde el navegador.",
+    "copied": "Enlace copiado",
+    "melodyLabel": "Melodía",
+    "freePlay": "Tocar libre",
+    "songTwinkle": "Estrellita",
+    "songOde": "Oda a la alegría",
+    "songBee": "Rema ligero",
+    "playDemo": "Reproducir demo",
+    "stopDemo": "Detener demo",
+    "labelToggleAria": "Cambiar etiquetas",
+    "labelBoth": "Ambas (1·C)",
+    "labelNum": "Números (123)",
+    "labelNote": "Notas (CDE)",
+    "playHint": "Toca o desliza sobre las láminas para sonar",
+    "melodyComplete": "Melodía completada",
+    "prefsTitle": "Preferencias",
+    "volumeLabel": "Volumen",
+    "toneLabel": "Timbre",
+    "toneWarm": "Nogal cálido",
+    "toneBright": "Acero brillante",
+    "toneSoft": "Noche suave",
+    "sustainLabel": "Resonancia",
+    "sustainStd": "Estándar",
+    "sustainLong": "Larga",
+    "labelStyle": "Etiquetas",
+    "hapticLabel": "Vibración táctil",
+    "helpIntro": "Kalimba de 17 teclas en Do mayor sintetizada en tiempo real con Web Audio y resonancia física, sin archivos de audio.",
+    "helpGuide": "Elige una melodía para iluminar la siguiente tecla. Pulsa reproducir para escuchar la demostración.",
+    "helpAudio": "Si no hay sonido, revisa el modo silencio y el volumen multimedia. El audio se activa tras el primer toque.",
+    "helpKeyboard": "Teclado: Z–M (C4–B4), A–J (C5–B5), Q–E (C6–E6).",
+    "errorFallback": "Algo salió mal. Restablece los ajustes para recuperarte.",
+    "resetPrefs": "Restablecer ajustes",
+    "prefsResetDone": "Ajustes restablecidos"
+  },
+  "pt": {
+    "name": "Português",
+    "appName": "Kalimba de bolso",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "moreApps": "Mais apps de TaiOne ↗",
+    "feedback": "Relatar problema / sugestão / ideia",
+    "clear": "Limpar",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "shareApp": "Compartilhar Kalimba de bolso",
+    "shareText": "Toque uma kalimba de nogueira de 17 teclas offline no navegador.",
+    "copied": "Link copiado",
+    "melodyLabel": "Melodia",
+    "freePlay": "Toque livre",
+    "songTwinkle": "Brilha, brilha",
+    "songOde": "Hino à Alegria",
+    "songBee": "Remando leve",
+    "playDemo": "Tocar demo",
+    "stopDemo": "Parar demo",
+    "labelToggleAria": "Alternar rótulos",
+    "labelBoth": "Ambos (1·C)",
+    "labelNum": "Números (123)",
+    "labelNote": "Notas (CDE)",
+    "playHint": "Toque ou deslize pelas hastes para tocar",
+    "melodyComplete": "Melodia concluída",
+    "prefsTitle": "Preferências",
+    "volumeLabel": "Volume",
+    "toneLabel": "Timbre",
+    "toneWarm": "Nogueira quente",
+    "toneBright": "Aço brilhante",
+    "toneSoft": "Noite suave",
+    "sustainLabel": "Ressonância",
+    "sustainStd": "Padrão",
+    "sustainLong": "Longa",
+    "labelStyle": "Rótulos",
+    "hapticLabel": "Vibração ao tocar",
+    "helpIntro": "Kalimba de 17 teclas em Dó maior sintetizada ao vivo com Web Audio e ressonância física, sem arquivos de áudio.",
+    "helpGuide": "Escolha uma melodia para iluminar a próxima tecla. Use o botão tocar para ouvir a demonstração.",
+    "helpAudio": "Sem som? Verifique o modo silencioso e o volume de mídia. O áudio inicia após o primeiro toque.",
+    "helpKeyboard": "Teclado: Z–M (C4–B4), A–J (C5–B5), Q–E (C6–E6).",
+    "errorFallback": "Algo deu errado. Redefina os ajustes para recuperar.",
+    "resetPrefs": "Redefinir ajustes",
+    "prefsResetDone": "Ajustes redefinidos"
+  },
+  "fr": {
+    "name": "Français",
+    "appName": "Kalimba de poche",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "moreApps": "Autres apps de TaiOne ↗",
+    "feedback": "Signaler un bug / suggestion / idée",
+    "clear": "Effacer",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "shareApp": "Partager Kalimba de poche",
+    "shareText": "Jouez d’un kalimba en noyer à 17 lames hors ligne dans votre navigateur.",
+    "copied": "Lien copié",
+    "melodyLabel": "Mélodie",
+    "freePlay": "Jeu libre",
+    "songTwinkle": "Brille étoile",
+    "songOde": "Ode à la joie",
+    "songBee": "Petit bateau",
+    "playDemo": "Lire la démo",
+    "stopDemo": "Arrêter la démo",
+    "labelToggleAria": "Changer les repères",
+    "labelBoth": "Les deux (1·C)",
+    "labelNum": "Chiffres (123)",
+    "labelNote": "Notes (CDE)",
+    "playHint": "Touchez ou glissez sur les lames pour jouer",
+    "melodyComplete": "Mélodie terminée",
+    "prefsTitle": "Préférences",
+    "volumeLabel": "Volume",
+    "toneLabel": "Timbre",
+    "toneWarm": "Noyer chaleureux",
+    "toneBright": "Acier clair",
+    "toneSoft": "Soir doux",
+    "sustainLabel": "Résonance",
+    "sustainStd": "Standard",
+    "sustainLong": "Longue",
+    "labelStyle": "Repères",
+    "hapticLabel": "Retour haptique",
+    "helpIntro": "Kalimba 17 lames en Do majeur synthétisé en direct via Web Audio sans aucun fichier audio.",
+    "helpGuide": "Choisissez une mélodie pour illuminer la lame suivante. Appuyez sur lecture pour écouter la démo.",
+    "helpAudio": "Pas de son ? Vérifiez le mode silencieux et le volume média. L’audio démarre au premier toucher.",
+    "helpKeyboard": "Clavier : Z–M (C4–B4), A–J (C5–B5), Q–E (C6–E6).",
+    "errorFallback": "Une erreur est survenue. Réinitialisez les réglages.",
+    "resetPrefs": "Réinitialiser",
+    "prefsResetDone": "Réglages réinitialisés"
+  },
+  "de": {
+    "name": "Deutsch",
+    "appName": "Taschen-Kalimba",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "moreApps": "Weitere Apps von TaiOne ↗",
+    "feedback": "Problem melden / Vorschlag / Wunsch",
+    "clear": "Löschen",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "shareApp": "Taschen-Kalimba teilen",
+    "shareText": "Spiele eine 17-tastige Walnuss-Kalimba direkt und offline im Browser.",
+    "copied": "Link kopiert",
+    "melodyLabel": "Melodie",
+    "freePlay": "Freies Spiel",
+    "songTwinkle": "Funkel Stern",
+    "songOde": "Ode an die Freude",
+    "songBee": "Hänschen klein",
+    "playDemo": "Demo abspielen",
+    "stopDemo": "Demo stoppen",
+    "labelToggleAria": "Beschriftung umschalten",
+    "labelBoth": "Beide (1·C)",
+    "labelNum": "Zahlen (123)",
+    "labelNote": "Noten (CDE)",
+    "playHint": "Zum Spielen Zungen antippen oder darüber gleiten",
+    "melodyComplete": "Melodie beendet",
+    "prefsTitle": "Einstellungen",
+    "volumeLabel": "Lautstärke",
+    "toneLabel": "Klangfarbe",
+    "toneWarm": "Warme Walnuss",
+    "toneBright": "Heller Stahl",
+    "toneSoft": "Sanfter Abend",
+    "sustainLabel": "Nachklang",
+    "sustainStd": "Standard",
+    "sustainLong": "Lang",
+    "labelStyle": "Beschriftung",
+    "hapticLabel": "Haptisches Feedback",
+    "helpIntro": "17-Zungen-Kalimba in C-Dur, live per Web Audio mit physikalischer Resonanz synthetisiert – ganz ohne Audiodateien.",
+    "helpGuide": "Wähle eine Melodie, um die nächste Taste hervorzuheben. Mit Start hörst du die Demo.",
+    "helpAudio": "Kein Ton? Prüfe Stummschalter und Medienlautstärke. Audio startet beim ersten Tippen.",
+    "helpKeyboard": "Tastatur: Z–M (C4–B4), A–J (C5–B5), Q–E (C6–E6).",
+    "errorFallback": "Ein Fehler ist aufgetreten. Setze die Einstellungen zurück.",
+    "resetPrefs": "Zurücksetzen",
+    "prefsResetDone": "Einstellungen zurückgesetzt"
+  },
+  "it": {
+    "name": "Italiano",
+    "appName": "Kalimba tascabile",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "moreApps": "Altre app di TaiOne ↗",
+    "feedback": "Segnala problema / suggerimento / idea",
+    "clear": "Azzera",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "shareApp": "Condividi Kalimba tascabile",
+    "shareText": "Suona una kalimba in noce a 17 tasti offline nel browser.",
+    "copied": "Link copiato",
+    "melodyLabel": "Melodia",
+    "freePlay": "Suono libero",
+    "songTwinkle": "Brilla stellina",
+    "songOde": "Inno alla gioia",
+    "songBee": "Rema leggero",
+    "playDemo": "Riproduci demo",
+    "stopDemo": "Ferma demo",
+    "labelToggleAria": "Cambia etichette",
+    "labelBoth": "Entrambe (1·C)",
+    "labelNum": "Numeri (123)",
+    "labelNote": "Note (CDE)",
+    "playHint": "Tocca o scorri sulle lamelle per suonare",
+    "melodyComplete": "Melodia completata",
+    "prefsTitle": "Preferenze",
+    "volumeLabel": "Volume",
+    "toneLabel": "Timbro",
+    "toneWarm": "Noce caldo",
+    "toneBright": "Acciaio brillante",
+    "toneSoft": "Sera morbida",
+    "sustainLabel": "Risonanza",
+    "sustainStd": "Standard",
+    "sustainLong": "Lunga",
+    "labelStyle": "Etichette",
+    "hapticLabel": "Feedback aptico",
+    "helpIntro": "Kalimba a 17 lamelle in Do maggiore sintetizzata dal vivo con Web Audio e senza file audio.",
+    "helpGuide": "Scegli una melodia per illuminare il tasto successivo. Premi play per ascoltare la demo.",
+    "helpAudio": "Nessun suono? Controlla il tasto silenzioso e il volume multimediale. L’audio parte al primo tocco.",
+    "helpKeyboard": "Tastiera: Z–M (C4–B4), A–J (C5–B5), Q–E (C6–E6).",
+    "errorFallback": "Si è verificato un errore. Ripristina le impostazioni.",
+    "resetPrefs": "Ripristina",
+    "prefsResetDone": "Impostazioni ripristinate"
+  },
+  "ru": {
+    "name": "Русский",
+    "appName": "Карманная калимба",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "moreApps": "Другие приложения TaiOne ↗",
+    "feedback": "Сообщить о проблеме / идея / пожелание",
+    "clear": "Сброс",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "shareApp": "Поделиться калимбой",
+    "shareText": "Офлайн-калимба на 17 язычков из ореха прямо в браузере.",
+    "copied": "Ссылка скопирована",
+    "melodyLabel": "Мелодия",
+    "freePlay": "Свободная игра",
+    "songTwinkle": "Звёздочка",
+    "songOde": "Ода к радости",
+    "songBee": "Лёгкий мотив",
+    "playDemo": "Играть демо",
+    "stopDemo": "Стоп",
+    "labelToggleAria": "Переключить подписи",
+    "labelBoth": "Оба (1·C)",
+    "labelNum": "Цифры (123)",
+    "labelNote": "Ноты (CDE)",
+    "playHint": "Нажимайте или проводите по язычкам для глиссандо",
+    "melodyComplete": "Мелодия завершена",
+    "prefsTitle": "Настройки",
+    "volumeLabel": "Громкость",
+    "toneLabel": "Тембр",
+    "toneWarm": "Тёплый орех",
+    "toneBright": "Яркая сталь",
+    "toneSoft": "Мягкий вечер",
+    "sustainLabel": "Резонанс",
+    "sustainStd": "Стандарт",
+    "sustainLong": "Длинный",
+    "labelStyle": "Подписи",
+    "hapticLabel": "Виброотклик",
+    "helpIntro": "Калимба на 17 язычков в до мажоре с синтезом Web Audio в реальном времени без аудиофайлов.",
+    "helpGuide": "Выберите мелодию для подсветки нужного язычка. Нажмите воспроизведение для демо.",
+    "helpAudio": "Нет звука? Проверьте беззвучный режим и громкость медиа. Звук включается после первого касания.",
+    "helpKeyboard": "Клавиатура: Z–M (C4–B4), A–J (C5–B5), Q–E (C6–E6).",
+    "errorFallback": "Произошла ошибка. Сбросьте настройки для восстановления.",
+    "resetPrefs": "Сбросить",
+    "prefsResetDone": "Настройки сброшены"
+  },
+  "tr": {
+    "name": "Türkçe",
+    "appName": "Cep Kalimbası",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "moreApps": "TaiOne’ın diğer uygulamaları ↗",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği",
+    "clear": "Sıfırla",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "shareApp": "Cep Kalimbasını paylaş",
+    "shareText": "Tarayıcınızda çevrimdışı 17 tuşlu ceviz kalimba çalın.",
+    "copied": "Bağlantı kopyalandı",
+    "melodyLabel": "Melodi",
+    "freePlay": "Serbest çalma",
+    "songTwinkle": "Parla Yıldız",
+    "songOde": "Neşeye Övgü",
+    "songBee": "Küçük Arı",
+    "playDemo": "Demoyu çal",
+    "stopDemo": "Durdur",
+    "labelToggleAria": "Etiketleri değiştir",
+    "labelBoth": "İkisi (1·C)",
+    "labelNum": "Rakam (123)",
+    "labelNote": "Nota (CDE)",
+    "playHint": "Çalmak için tuşlara dokunun veya kaydırın",
+    "melodyComplete": "Melodi tamamlandı",
+    "prefsTitle": "Tercihler",
+    "volumeLabel": "Ses",
+    "toneLabel": "Tını",
+    "toneWarm": "Sıcak ceviz",
+    "toneBright": "Parlak çelik",
+    "toneSoft": "Yumuşak gece",
+    "sustainLabel": "Yankı",
+    "sustainStd": "Standart",
+    "sustainLong": "Uzun",
+    "labelStyle": "Etiketler",
+    "hapticLabel": "Dokunsal titreşim",
+    "helpIntro": "17 tuşlu Do majör kalimba. Ses dosyası olmadan Web Audio ile canlı sentezlenir.",
+    "helpGuide": "Bir melodi seçin, sıradaki tuş aydınlanır. Demoyu dinlemek için oynat düğmesine basın.",
+    "helpAudio": "Ses yoksa sessiz anahtarını ve medya sesini kontrol edin. Ses ilk dokunuşta başlar.",
+    "helpKeyboard": "Klavye: Z–M (C4–B4), A–J (C5–B5), Q–E (C6–E6).",
+    "errorFallback": "Bir sorun oluştu. Ayarları sıfırlayın.",
+    "resetPrefs": "Sıfırla",
+    "prefsResetDone": "Ayarlar sıfırlandı"
+  },
+  "ar": {
+    "name": "العربية",
+    "appName": "كاليمبا الجيب",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "moreApps": "تطبيقات أخرى من TaiOne ↗",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
+    "clear": "مسح",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "shareApp": "مشاركة كاليمبا الجيب",
+    "shareText": "اعزف على كاليمبا جوز بـ 17 مفتاحًا دون اتصال بالإنترنت.",
+    "copied": "تم نسخ الرابط",
+    "melodyLabel": "اللحن",
+    "freePlay": "عزف حر",
+    "songTwinkle": "تألّقي أيتها النجمة",
+    "songOde": "نشيد الفرح",
+    "songBee": "النحلة الصغيرة",
+    "playDemo": "تشغيل العرض",
+    "stopDemo": "إيقاف العرض",
+    "labelToggleAria": "تبديل علامات المفاتيح",
+    "labelBoth": "كلاهما (1·C)",
+    "labelNum": "أرقام (123)",
+    "labelNote": "نغمات (CDE)",
+    "playHint": "المس الشفرات أو مرّر عليها للعزف",
+    "melodyComplete": "اكتمل اللحن",
+    "prefsTitle": "التفضيلات",
+    "volumeLabel": "مستوى الصوت",
+    "toneLabel": "النغمة",
+    "toneWarm": "جوز دافئ",
+    "toneBright": "فولاذ لامع",
+    "toneSoft": "مساء هادئ",
+    "sustainLabel": "الرنين",
+    "sustainStd": "قياسي",
+    "sustainLong": "طويل",
+    "labelStyle": "علامات المفاتيح",
+    "hapticLabel": "اهتزاز اللمس",
+    "helpIntro": "كاليمبا بـ 17 مفتاحًا على سلم دو الكبير تُولَّد أصواتها حيًّا عبر Web Audio دون ملفات صوتية.",
+    "helpGuide": "اختر لحنًا لإضاءة المفتاح التالي. اضغط تشغيل للاستماع للعرض.",
+    "helpAudio": "إن لم يصدر صوت، تحقق من زر الصمت ومستوى صوت الوسائط. يبدأ الصوت بعد أول لمسة.",
+    "helpKeyboard": "لوحة المفاتيح: Z–M (C4–B4) و A–J (C5–B5) و Q–E (C6–E6).",
+    "errorFallback": "حدث خطأ غير متوقع. أعد ضبط الإعدادات.",
+    "resetPrefs": "إعادة الضبط",
+    "prefsResetDone": "تمت إعادة الضبط"
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "appName": "पॉकेट कालिम्बा",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "moreApps": "TaiOne के अन्य ऐप ↗",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
+    "clear": "रीसेट",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "shareApp": "पॉकेट कालिम्बा साझा करें",
+    "shareText": "ब्राउज़र में बिना ऑडियो फ़ाइल के 17-की वॉलनट कालिम्बा बजाएँ।",
+    "copied": "लिंक कॉपी किया गया",
+    "melodyLabel": "धुन",
+    "freePlay": "मुक्त वादन",
+    "songTwinkle": "चमकता तारा",
+    "songOde": "ओड टू जॉय",
+    "songBee": "छोटी मधुमक्खी",
+    "playDemo": "डेमो चलाएँ",
+    "stopDemo": "रोकें",
+    "labelToggleAria": "कुंजी लेबल बदलें",
+    "labelBoth": "दोनों (1·C)",
+    "labelNum": "अंक (123)",
+    "labelNote": "स्वर (CDE)",
+    "playHint": "बजाने के लिए पट्टियों पर टैप या स्लाइड करें",
+    "melodyComplete": "धुन पूरी हुई",
+    "prefsTitle": "प्राथमिकताएँ",
+    "volumeLabel": "ध्वनि स्तर",
+    "toneLabel": "स्वर रंग",
+    "toneWarm": "वॉर्म वॉलनट",
+    "toneBright": "ब्राइट स्टील",
+    "toneSoft": "सॉफ्ट शाम",
+    "sustainLabel": "गूँज",
+    "sustainStd": "सामान्य",
+    "sustainLong": "लंबी",
+    "labelStyle": "कुंजी लेबल",
+    "hapticLabel": "कंपन प्रतिक्रिया",
+    "helpIntro": "17-की C-मेजर कालिम्बा। बिना किसी ऑडियो फ़ाइल के Web Audio से लाइव ध्वनि बनती है।",
+    "helpGuide": "अगली कुंजी चमकाने के लिए एक धुन चुनें। डेमो सुनने के लिए प्ले दबाएँ।",
+    "helpAudio": "आवाज़ न आए तो साइलेंट स्विच और मीडिया वॉल्यूम जाँचें। पहले टैप के बाद ध्वनि चालू होती है।",
+    "helpKeyboard": "कीबोर्ड: Z–M (C4–B4), A–J (C5–B5), Q–E (C6–E6)।",
+    "errorFallback": "कुछ गलत हुआ। सेटिंग रीसेट करें।",
+    "resetPrefs": "रीसेट करें",
+    "prefsResetDone": "सेटिंग रीसेट हुई"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "appName": "পকেট কালিম্বা",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "moreApps": "TaiOne-এর আরও অ্যাপ ↗",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
+    "clear": "মুছুন",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "shareApp": "পকেট কালিম্বা শেয়ার করুন",
+    "shareText": "ব্রাউজারে অফলাইনে ১৭-কির ওয়ালনাট কালিম্বা বাজান।",
+    "copied": "লিংক কপি হয়েছে",
+    "melodyLabel": "সুর",
+    "freePlay": "মুক্ত বাজানো",
+    "songTwinkle": "টুইঙ্কল টুইঙ্কল",
+    "songOde": "ওড টু জয়",
+    "songBee": "ছোট মৌমাছি",
+    "playDemo": "ডেমো চালান",
+    "stopDemo": "থামান",
+    "labelToggleAria": "কির লেবেল বদলান",
+    "labelBoth": "উভয় (1·C)",
+    "labelNum": "সংখ্যা (123)",
+    "labelNote": "সুর (CDE)",
+    "playHint": "বাজাতে পাতগুলোতে ট্যাপ বা স্লাইড করুন",
+    "melodyComplete": "সুর সম্পূর্ণ",
+    "prefsTitle": "পছন্দসমূহ",
+    "volumeLabel": "ভলিউম",
+    "toneLabel": "সুরের ধরন",
+    "toneWarm": "উষ্ণ ওয়ালনাট",
+    "toneBright": "উজ্জ্বল স্টিল",
+    "toneSoft": "কোমল সন্ধ্যা",
+    "sustainLabel": "অনুরণন",
+    "sustainStd": "সাধারণ",
+    "sustainLong": "দীর্ঘ",
+    "labelStyle": "কির লেবেল",
+    "hapticLabel": "স্পর্শ কম্পন",
+    "helpIntro": "১৭-কির সি-মেজর কালিম্বা। কোনো অডিও ফাইল ছাড়াই Web Audio-তে সরাসরি তৈরি।",
+    "helpGuide": "একটি সুর বেছে নিন, পরের কি আলোয় জ্বলে উঠবে। ডেমো শুনতে প্লে চাপুন।",
+    "helpAudio": "শব্দ না হলে সাইলেন্ট সুইচ ও মিডিয়া ভলিউম দেখুন। প্রথম ট্যাপের পর শব্দ চালু হয়।",
+    "helpKeyboard": "কিবোর্ড: Z–M (C4–B4), A–J (C5–B5), Q–E (C6–E6)।",
+    "errorFallback": "কিছু ভুল হয়েছে। সেটিংস রিসেট করুন।",
+    "resetPrefs": "রিসেট করুন",
+    "prefsResetDone": "সেটিংস রিসেট হয়েছে"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "appName": "Kalimba Saku",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "moreApps": "Aplikasi TaiOne lainnya ↗",
+    "feedback": "Laporkan masalah / saran / ide aplikasi",
+    "clear": "Hapus",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "shareApp": "Bagikan Kalimba Saku",
+    "shareText": "Mainkan kalimba kenari 17 bilah secara offline di browser.",
+    "copied": "Tautan disalin",
+    "melodyLabel": "Melodi",
+    "freePlay": "Main bebas",
+    "songTwinkle": "Bintang Kecil",
+    "songOde": "Ode to Joy",
+    "songBee": "Lebah Kecil",
+    "playDemo": "Putar demo",
+    "stopDemo": "Hentikan",
+    "labelToggleAria": "Ganti label bilah",
+    "labelBoth": "Keduanya (1·C)",
+    "labelNum": "Angka (123)",
+    "labelNote": "Nada (CDE)",
+    "playHint": "Ketuk atau geser bilah untuk bermain",
+    "melodyComplete": "Melodi selesai",
+    "prefsTitle": "Preferensi",
+    "volumeLabel": "Volume",
+    "toneLabel": "Karakter suara",
+    "toneWarm": "Kenari hangat",
+    "toneBright": "Baja jernih",
+    "toneSoft": "Malam lembut",
+    "sustainLabel": "Resonansi",
+    "sustainStd": "Standar",
+    "sustainLong": "Panjang",
+    "labelStyle": "Label bilah",
+    "hapticLabel": "Getaran sentuh",
+    "helpIntro": "Kalimba 17 bilah C mayor yang disintesis langsung dengan Web Audio tanpa file audio.",
+    "helpGuide": "Pilih melodi untuk menyalakan bilah berikutnya. Tekan putar untuk mendengar demo.",
+    "helpAudio": "Tidak ada suara? Periksa mode senyap dan volume media. Suara aktif setelah ketukan pertama.",
+    "helpKeyboard": "Keyboard: Z–M (C4–B4), A–J (C5–B5), Q–E (C6–E6).",
+    "errorFallback": "Terjadi kesalahan. Atur ulang pengaturan.",
+    "resetPrefs": "Atur ulang",
+    "prefsResetDone": "Pengaturan diatur ulang"
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "appName": "Kalimba bỏ túi",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "moreApps": "Ứng dụng khác của TaiOne ↗",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
+    "clear": "Xóa",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "shareApp": "Chia sẻ Kalimba bỏ túi",
+    "shareText": "Chơi kalimba gỗ óc chó 17 phím hoàn toàn ngoại tuyến.",
+    "copied": "Đã sao chép liên kết",
+    "melodyLabel": "Giai điệu",
+    "freePlay": "Chơi tự do",
+    "songTwinkle": "Ngôi sao nhỏ",
+    "songOde": "Khúc ca niềm vui",
+    "songBee": "Ong nhỏ",
+    "playDemo": "Phát mẫu",
+    "stopDemo": "Dừng",
+    "labelToggleAria": "Đổi nhãn phím",
+    "labelBoth": "Cả hai (1·C)",
+    "labelNum": "Số (123)",
+    "labelNote": "Nốt (CDE)",
+    "playHint": "Chạm hoặc lướt qua các phím để chơi",
+    "melodyComplete": "Hoàn thành giai điệu",
+    "prefsTitle": "Tùy chọn",
+    "volumeLabel": "Âm lượng",
+    "toneLabel": "Âm sắc",
+    "toneWarm": "Óc chó ấm",
+    "toneBright": "Thép sáng",
+    "toneSoft": "Êm dịu",
+    "sustainLabel": "Độ ngân",
+    "sustainStd": "Chuẩn",
+    "sustainLong": "Dài",
+    "labelStyle": "Nhãn phím",
+    "hapticLabel": "Rung phản hồi",
+    "helpIntro": "Kalimba 17 phím giọng Đô trưởng tổng hợp trực tiếp bằng Web Audio, không cần tệp âm thanh.",
+    "helpGuide": "Chọn giai điệu để phím tiếp theo phát sáng. Nhấn phát để nghe bản mẫu.",
+    "helpAudio": "Nếu không có tiếng, hãy kiểm tra chế độ im lặng và âm lượng phương tiện. Âm thanh bật sau lần chạm đầu tiên.",
+    "helpKeyboard": "Bàn phím: Z–M (C4–B4), A–J (C5–B5), Q–E (C6–E6).",
+    "errorFallback": "Đã xảy ra lỗi. Đặt lại tùy chọn để khôi phục.",
+    "resetPrefs": "Đặt lại",
+    "prefsResetDone": "Đã đặt lại tùy chọn"
+  },
+  "th": {
+    "name": "ไทย",
+    "appName": "คาลิมบาพกพา",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "moreApps": "แอปอื่นของ TaiOne ↗",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
+    "clear": "ล้าง",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "shareApp": "แชร์คาลิมบาพกพา",
+    "shareText": "เล่นคาลิมบาไม้วอลนัท 17 คีย์แบบออฟไลน์ได้ทันทีในเบราว์เซอร์",
+    "copied": "คัดลอกลิงก์แล้ว",
+    "melodyLabel": "ทำนอง",
+    "freePlay": "เล่นอิสระ",
+    "songTwinkle": "ดาวน้อยกะพริบ",
+    "songOde": "บทเพลงแห่งความยินดี",
+    "songBee": "ผึ้งน้อย",
+    "playDemo": "เล่นตัวอย่าง",
+    "stopDemo": "หยุด",
+    "labelToggleAria": "สลับป้ายคีย์",
+    "labelBoth": "ทั้งคู่ (1·C)",
+    "labelNum": "ตัวเลข (123)",
+    "labelNote": "โน้ต (CDE)",
+    "playHint": "แตะหรือลากผ่านคีย์เพื่อเล่นเสียง",
+    "melodyComplete": "เล่นจบทำนองแล้ว",
+    "prefsTitle": "การตั้งค่า",
+    "volumeLabel": "ระดับเสียง",
+    "toneLabel": "โทนเสียง",
+    "toneWarm": "วอลนัทอุ่น",
+    "toneBright": "เหล็กใส",
+    "toneSoft": "ค่ำคืนนุ่มนวล",
+    "sustainLabel": "ความก้อง",
+    "sustainStd": "มาตรฐาน",
+    "sustainLong": "ยาว",
+    "labelStyle": "ป้ายคีย์",
+    "hapticLabel": "การสั่นเมื่อสัมผัส",
+    "helpIntro": "คาลิมบา 17 คีย์ คีย์ C เมเจอร์ สังเคราะห์เสียงสดด้วย Web Audio โดยไม่ต้องใช้ไฟล์เสียง",
+    "helpGuide": "เลือกทำนองเพื่อให้คีย์ถัดไปสว่างขึ้น กดเล่นเพื่อฟังตัวอย่าง",
+    "helpAudio": "หากไม่มีเสียง โปรดตรวจสวิตช์ปิดเสียงและระดับเสียงสื่อ เสียงจะเริ่มหลังแตะครั้งแรก",
+    "helpKeyboard": "แป้นพิมพ์: Z–M (C4–B4), A–J (C5–B5), Q–E (C6–E6)",
+    "errorFallback": "เกิดข้อผิดพลาด ลองรีเซ็ตการตั้งค่า",
+    "resetPrefs": "รีเซ็ต",
+    "prefsResetDone": "รีเซ็ตการตั้งค่าแล้ว"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Standard 17-key C-major kalimba tine layout (left to right, alternating around center C4).
+// Frequencies use equal temperament with A4 = 440 Hz.
+const KALIMBA_KEYS = [
+  { note: 'D6', freq: 1174.66, jianpu: '2', oct: 2, key: 'w', marked: false, len: 0.42 },
+  { note: 'B5', freq: 987.77,  jianpu: '7', oct: 1, key: 'j', marked: true,  len: 0.48 },
+  { note: 'G5', freq: 783.99,  jianpu: '5', oct: 1, key: 'g', marked: false, len: 0.54 },
+  { note: 'E5', freq: 659.25,  jianpu: '3', oct: 1, key: 'd', marked: false, len: 0.60 },
+  { note: 'C5', freq: 523.25,  jianpu: '1', oct: 1, key: 'a', marked: true,  len: 0.67 },
+  { note: 'A4', freq: 440.00,  jianpu: '6', oct: 0, key: 'n', marked: false, len: 0.74 },
+  { note: 'F4', freq: 349.23,  jianpu: '4', oct: 0, key: 'v', marked: false, len: 0.82 },
+  { note: 'D4', freq: 293.66,  jianpu: '2', oct: 0, key: 'x', marked: false, len: 0.91 },
+  { note: 'C4', freq: 261.63,  jianpu: '1', oct: 0, key: 'z', marked: true,  len: 1.00 },
+  { note: 'E4', freq: 329.63,  jianpu: '3', oct: 0, key: 'c', marked: false, len: 0.86 },
+  { note: 'G4', freq: 392.00,  jianpu: '5', oct: 0, key: 'b', marked: false, len: 0.78 },
+  { note: 'B4', freq: 493.88,  jianpu: '7', oct: 0, key: 'm', marked: true,  len: 0.70 },
+  { note: 'D5', freq: 587.33,  jianpu: '2', oct: 1, key: 's', marked: false, len: 0.63 },
+  { note: 'F5', freq: 698.46,  jianpu: '4', oct: 1, key: 'f', marked: false, len: 0.57 },
+  { note: 'A5', freq: 880.00,  jianpu: '6', oct: 1, key: 'h', marked: true,  len: 0.51 },
+  { note: 'C6', freq: 1046.50, jianpu: '1', oct: 2, key: 'q', marked: false, len: 0.45 },
+  { note: 'E6', freq: 1318.51, jianpu: '3', oct: 2, key: 'e', marked: false, len: 0.39 }
+];
+
+// Three public-domain melodies playable comfortably on C-major 17-key kalimba.
+// Each step is [noteName, beats].
+const KALIMBA_SONGS = [
+  {
+    id: 'twinkle',
+    labelKey: 'songTwinkle',
+    bpm: 108,
+    steps: [
+      ['C4', 1], ['C4', 1], ['G4', 1], ['G4', 1], ['A4', 1], ['A4', 1], ['G4', 2],
+      ['F4', 1], ['F4', 1], ['E4', 1], ['E4', 1], ['D4', 1], ['D4', 1], ['C4', 2],
+      ['G4', 1], ['G4', 1], ['F4', 1], ['F4', 1], ['E4', 1], ['E4', 1], ['D4', 2],
+      ['G4', 1], ['G4', 1], ['F4', 1], ['F4', 1], ['E4', 1], ['E4', 1], ['D4', 2],
+      ['C4', 1], ['C4', 1], ['G4', 1], ['G4', 1], ['A4', 1], ['A4', 1], ['G4', 2],
+      ['F4', 1], ['F4', 1], ['E4', 1], ['E4', 1], ['D4', 1], ['D4', 1], ['C4', 2]
+    ]
+  },
+  {
+    id: 'ode',
+    labelKey: 'songOde',
+    bpm: 118,
+    steps: [
+      ['E4', 1], ['E4', 1], ['F4', 1], ['G4', 1], ['G4', 1], ['F4', 1], ['E4', 1], ['D4', 1],
+      ['C4', 1], ['C4', 1], ['D4', 1], ['E4', 1], ['E4', 1.5], ['D4', 0.5], ['D4', 2],
+      ['E4', 1], ['E4', 1], ['F4', 1], ['G4', 1], ['G4', 1], ['F4', 1], ['E4', 1], ['D4', 1],
+      ['C4', 1], ['C4', 1], ['D4', 1], ['E4', 1], ['D4', 1.5], ['C4', 0.5], ['C4', 2],
+      ['D4', 1], ['D4', 1], ['E4', 1], ['C4', 1], ['D4', 1], ['E4', 0.5], ['F4', 0.5], ['E4', 1], ['C4', 1],
+      ['D4', 1], ['E4', 0.5], ['F4', 0.5], ['E4', 1], ['D4', 1], ['C4', 1], ['D4', 1], ['G4', 2],
+      ['E4', 1], ['E4', 1], ['F4', 1], ['G4', 1], ['G4', 1], ['F4', 1], ['E4', 1], ['D4', 1],
+      ['C4', 1], ['C4', 1], ['D4', 1], ['E4', 1], ['D4', 1.5], ['C4', 0.5], ['C4', 2]
+    ]
+  },
+  {
+    id: 'bee',
+    labelKey: 'songBee',
+    bpm: 120,
+    steps: [
+      ['G4', 1], ['E4', 1], ['E4', 2], ['F4', 1], ['D4', 1], ['D4', 2],
+      ['C4', 1], ['D4', 1], ['E4', 1], ['F4', 1], ['G4', 1], ['G4', 1], ['G4', 2],
+      ['G4', 1], ['E4', 1], ['E4', 2], ['F4', 1], ['D4', 1], ['D4', 2],
+      ['C4', 1], ['E4', 1], ['G4', 1], ['G4', 1], ['C4', 4],
+      ['D4', 1], ['D4', 1], ['D4', 1], ['D4', 1], ['D4', 1], ['E4', 1], ['F4', 2],
+      ['E4', 1], ['E4', 1], ['E4', 1], ['E4', 1], ['E4', 1], ['F4', 1], ['G4', 2],
+      ['G4', 1], ['E4', 1], ['E4', 2], ['F4', 1], ['D4', 1], ['D4', 2],
+      ['C4', 1], ['E4', 1], ['G4', 1], ['G4', 1], ['C4', 4]
+    ]
+  }
+];
+
+// Deterministic tiny PRNG so cached Karplus-Strong plucks stay consistent and click-free.
+function seededNoise(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return (s / 4294967296) * 2 - 1;
+  };
+}
+
+// Pure Web Audio physical synthesizer:
+// Combines a Karplus-Strong damped waveguide core with cantilever tine overtones
+// and a synthetic walnut chamber resonance impulse response. Zero audio files.
+class KalimbaSynth {
+  constructor() {
+    this.ctx = null;
+    this.master = null;
+    this.bodyLow = null;
+    this.bodyMid = null;
+    this.convolver = null;
+    this.wetGain = null;
+    this.dryGain = null;
+    this.compressor = null;
+    this.bufferCache = new Map();
+    this.volume = 0.8;
+    this.tone = 'warm';
+    this.sustain = 'standard';
+  }
+
+  ensureContext() {
+    if (this.ctx) {
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      return this.ctx;
+    }
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    const ctx = new Ctx({ latencyHint: 'interactive' });
+
+    const dry = ctx.createGain();
+    dry.gain.value = 0.86;
+
+    const wet = ctx.createGain();
+    wet.gain.value = 0.24;
+
+    // Walnut soundbox formant resonances (warm hollow chamber around 195 Hz and 430 Hz)
+    const bodyLow = ctx.createBiquadFilter();
+    bodyLow.type = 'peaking';
+    bodyLow.frequency.value = 195;
+    bodyLow.Q.value = 1.6;
+    bodyLow.gain.value = 2.6;
+
+    const bodyMid = ctx.createBiquadFilter();
+    bodyMid.type = 'peaking';
+    bodyMid.frequency.value = 435;
+    bodyMid.Q.value = 1.25;
+    bodyMid.gain.value = 1.8;
+
+    const highTame = ctx.createBiquadFilter();
+    highTame.type = 'lowpass';
+    highTame.frequency.value = 5400;
+    highTame.Q.value = 0.7;
+
+    const convolver = ctx.createConvolver();
+    convolver.buffer = this.createChamberIR(ctx);
+
+    const compressor = ctx.createDynamicsCompressor();
+    compressor.threshold.value = -14;
+    compressor.knee.value = 18;
+    compressor.ratio.value = 4.5;
+    compressor.attack.value = 0.004;
+    compressor.release.value = 0.16;
+
+    const master = ctx.createGain();
+    master.gain.value = this.volume * 0.78;
+
+    dry.connect(bodyLow);
+    bodyLow.connect(bodyMid);
+    bodyMid.connect(highTame);
+    highTame.connect(compressor);
+
+    convolver.connect(wet);
+    wet.connect(compressor);
+
+    dry.connect(convolver);
+    compressor.connect(master);
+    master.connect(ctx.destination);
+
+    this.ctx = ctx;
+    this.dryGain = dry;
+    this.wetGain = wet;
+    this.bodyLow = bodyLow;
+    this.bodyMid = bodyMid;
+    this.highTame = highTame;
+    this.convolver = convolver;
+    this.compressor = compressor;
+    this.master = master;
+    this.applyToneFilter();
+    return ctx;
+  }
+
+  createChamberIR(ctx) {
+    const sr = ctx.sampleRate;
+    const length = Math.floor(sr * 1.15);
+    const ir = ctx.createBuffer(2, length, sr);
+    const rand = seededNoise(20261225);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = ir.getChannelData(ch);
+      let lp = 0;
+      for (let i = 0; i < length; i++) {
+        const t = i / sr;
+        const env = Math.exp(-t * 4.4) * (1 - Math.exp(-t * 110));
+        // Gentle early wood reflections
+        const n = rand();
+        lp = lp * 0.62 + n * 0.38;
+        data[i] = lp * env * 0.42;
+      }
+      // Subtle early chamber taps
+      const taps = ch === 0 ? [0.007, 0.015, 0.026] : [0.009, 0.018, 0.031];
+      for (let k = 0; k < taps.length; k++) {
+        const idx = Math.min(length - 1, Math.floor(taps[k] * sr));
+        data[idx] += (k % 2 === 0 ? 0.16 : -0.11) * (1 - k * 0.22);
+      }
+    }
+    return ir;
+  }
+
+  setVolume(val) {
+    const v = Math.max(0, Math.min(1, Number(val)));
+    this.volume = Number.isFinite(v) ? v : 0.8;
+    if (this.master && this.ctx) {
+      this.master.gain.setTargetAtTime(this.volume * 0.78, this.ctx.currentTime, 0.02);
+    }
+  }
+
+  setTone(tone) {
+    if (tone !== 'warm' && tone !== 'bright' && tone !== 'soft') return;
+    this.tone = tone;
+    this.applyToneFilter();
+  }
+
+  setSustain(sustain) {
+    if (sustain !== 'standard' && sustain !== 'long') return;
+    this.sustain = sustain;
+  }
+
+  applyToneFilter() {
+    if (!this.highTame || !this.bodyLow || !this.wetGain || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    if (this.tone === 'bright') {
+      this.highTame.frequency.setTargetAtTime(8600, now, 0.03);
+      this.bodyLow.gain.setTargetAtTime(1.2, now, 0.03);
+      this.wetGain.gain.setTargetAtTime(0.28, now, 0.03);
+    } else if (this.tone === 'soft') {
+      this.highTame.frequency.setTargetAtTime(2400, now, 0.03);
+      this.bodyLow.gain.setTargetAtTime(3.2, now, 0.03);
+      this.wetGain.gain.setTargetAtTime(0.20, now, 0.03);
+    } else {
+      this.highTame.frequency.setTargetAtTime(5200, now, 0.03);
+      this.bodyLow.gain.setTargetAtTime(2.6, now, 0.03);
+      this.wetGain.gain.setTargetAtTime(0.25, now, 0.03);
+    }
+  }
+
+  getBuffer(freq, tone, sustain) {
+    const cacheKey = freq.toFixed(2) + ':' + tone + ':' + sustain;
+    if (this.bufferCache.has(cacheKey)) return this.bufferCache.get(cacheKey);
+
+    const sr = this.ctx.sampleRate;
+    const pitchNorm = Math.max(0, Math.min(1, Math.log2(freq / 261.63) / 2.35));
+    const baseDur = sustain === 'long'
+      ? 3.8 - pitchNorm * 1.45
+      : 2.55 - pitchNorm * 1.05;
+    const length = Math.floor(sr * baseDur);
+    const buf = this.ctx.createBuffer(1, length, sr);
+    const out = buf.getChannelData(0);
+
+    // Karplus-Strong fractional delay line with mild one-pole damping
+    const exactDelay = sr / freq;
+    const intDelay = Math.max(2, Math.floor(exactDelay - 0.5));
+    const frac = Math.max(0, Math.min(1, (exactDelay - 0.5) - intDelay));
+    const ring = new Float32Array(intDelay + 2);
+    const rand = seededNoise(Math.round(freq * 100));
+
+    // Soft thumb-nail excitation pulse blended with shaped noise burst
+    const ksBrightness = tone === 'bright' ? 0.52 : tone === 'soft' ? 0.22 : 0.34;
+    let excLp = 0;
+    for (let i = 0; i < intDelay; i++) {
+      const ph = i / intDelay;
+      const sineKick = Math.sin(2 * Math.PI * ph) * 0.58;
+      const rawNoise = rand();
+      excLp = excLp * (1 - ksBrightness) + rawNoise * ksBrightness;
+      ring[i] = sineKick + excLp * (tone === 'bright' ? 0.52 : 0.30);
+    }
+
+    const decayRate = sustain === 'long'
+      ? (0.9968 - pitchNorm * 0.0022)
+      : (0.9948 - pitchNorm * 0.0028);
+    const damp = tone === 'bright' ? 0.24 : tone === 'soft' ? 0.54 : 0.38;
+    let idx = 0;
+    let prev = 0;
+    let maxAbs = 1e-6;
+
+    // Cantilever steel tine modal overtones (Euler-Bernoulli beam: ~1 : 2.756 : 5.404 / 6.27)
+    // Plus subtle warm 2nd harmonic coupling from the walnut soundbox.
+    const twoPi = Math.PI * 2;
+    const w1 = twoPi * freq / sr;
+    const w2 = twoPi * (freq * 2.0) / sr;
+    const wBeam1 = twoPi * (freq * 2.756) / sr;
+    const wBeam2 = twoPi * (freq * 6.267) / sr;
+    const modalMix = tone === 'bright' ? 0.54 : tone === 'soft' ? 0.26 : 0.38;
+    const ksMix = 1 - modalMix;
+    const beam1Gain = tone === 'bright' ? 0.17 : tone === 'soft' ? 0.035 : 0.095;
+    const beam2Gain = tone === 'bright' ? 0.068 : tone === 'soft' ? 0.008 : 0.028;
+    const secondGain = tone === 'soft' ? 0.11 : 0.14;
+    const tau1 = sustain === 'long' ? (1.42 - pitchNorm * 0.58) : (0.98 - pitchNorm * 0.42);
+    const tau2 = tau1 * 0.36;
+    const tauBeam1 = 0.078 - pitchNorm * 0.028;
+    const tauBeam2 = 0.024 - pitchNorm * 0.008;
+
+    const fadeStart = Math.floor(length * 0.86);
+    const fadeSpan = Math.max(1, length - fadeStart);
+
+    for (let i = 0; i < length; i++) {
+      // Read interpolated Karplus-Strong tap
+      const a = ring[idx];
+      const nextIdx = (idx + 1) % intDelay;
+      const b = ring[nextIdx];
+      const filtered = (a * (1 - damp) + prev * damp) * decayRate;
+      prev = filtered;
+      ring[idx] = filtered;
+      idx = nextIdx;
+      const ksVal = a * (1 - frac) + b * frac;
+
+      // Modal harmonic + gentle metallic transient
+      const t = i / sr;
+      const attack = 1 - Math.exp(-t * 540);
+      const modalVal =
+        Math.sin(w1 * i) * Math.exp(-t / tau1) * 0.82 +
+        Math.sin(w2 * i) * Math.exp(-t / tau2) * secondGain +
+        Math.sin(wBeam1 * i) * Math.exp(-t / tauBeam1) * beam1Gain +
+        (freq * 6.267 < sr * 0.46 ? Math.sin(wBeam2 * i) * Math.exp(-t / tauBeam2) * beam2Gain : 0);
+
+      // Tiny soft thumb-tip click in first 6ms for tactile realism
+      const click = i < sr * 0.008 ? Math.sin(twoPi * (freq * 3.1 + 140) * t) * Math.exp(-t * 480) * (tone === 'bright' ? 0.09 : 0.045) : 0;
+
+      let sample = (ksVal * ksMix + modalVal * modalMix + click) * attack;
+      if (i > fadeStart) {
+        sample *= Math.cos(((i - fadeStart) / fadeSpan) * (Math.PI / 2));
+      }
+      out[i] = sample;
+      const ab = Math.abs(sample);
+      if (ab > maxAbs) maxAbs = ab;
+    }
+
+    // Normalize gently with soft ceiling for consistent polyphonic level across all 17 keys
+    const norm = 0.72 / maxAbs;
+    for (let i = 0; i < length; i++) out[i] *= norm;
+
+    this.bufferCache.set(cacheKey, buf);
+    return buf;
+  }
+
+  play(freq, velocity = 1) {
+    if (this.volume <= 0.001) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const voice = ctx.createBufferSource();
+    voice.buffer = this.getBuffer(freq, this.tone, this.sustain);
+
+    const vGain = ctx.createGain();
+    const vel = Math.max(0.25, Math.min(1.15, velocity));
+    vGain.gain.value = 0.75 * vel;
+
+    voice.connect(vGain);
+    vGain.connect(this.dryGain);
+    voice.start(ctx.currentTime);
+  }
+
+  suspend() {
+    if (this.ctx && this.ctx.state === 'running') {
+      this.ctx.suspend().catch(() => {});
+    }
+  }
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = { KALIMBA_KEYS, KALIMBA_SONGS, KalimbaSynth };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const langStorageKey = 'pocket-kalimba.language';
+const prefsStorageKey = 'pocket-kalimba.prefs';
+const SCHEMA_VERSION = 1;
+
+const defaultPrefs = Object.freeze({
+  schemaVersion: SCHEMA_VERSION,
+  volume: 80,
+  tone: 'warm',
+  sustain: 'standard',
+  labels: 'both',
+  haptic: true
+});
+
+function loadPrefs() {
+  try {
+    const raw = localStorage.getItem(prefsStorageKey);
+    if (!raw) return { ...defaultPrefs };
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return { ...defaultPrefs };
+    const vol = Number(parsed.volume);
+    return {
+      schemaVersion: SCHEMA_VERSION,
+      volume: Number.isFinite(vol) ? Math.max(0, Math.min(100, Math.round(vol))) : defaultPrefs.volume,
+      tone: ['warm', 'bright', 'soft'].includes(parsed.tone) ? parsed.tone : defaultPrefs.tone,
+      sustain: ['standard', 'long'].includes(parsed.sustain) ? parsed.sustain : defaultPrefs.sustain,
+      labels: ['both', 'num', 'note'].includes(parsed.labels) ? parsed.labels : defaultPrefs.labels,
+      haptic: typeof parsed.haptic === 'boolean' ? parsed.haptic : defaultPrefs.haptic
+    };
+  } catch {
+    return { ...defaultPrefs };
+  }
+}
+
+function savePrefs(next) {
+  try {
+    localStorage.setItem(prefsStorageKey, JSON.stringify({ ...next, schemaVersion: SCHEMA_VERSION }));
+  } catch {}
+}
+
+let prefs = loadPrefs();
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try {
+  choice ||= matchLanguage(localStorage.getItem(langStorageKey));
+} catch {}
+
+const synth = new KalimbaSynth();
+synth.setVolume(prefs.volume / 100);
+synth.setTone(prefs.tone);
+synth.setSustain(prefs.sustain);
+
+const language = el('language');
+const dialog = el('helpDialog');
+const tineBed = el('tineBed');
+const songSelect = el('songSelect');
+const demoToggle = el('demoToggle');
+const demoIconPlay = el('demoIconPlay');
+const demoIconStop = el('demoIconStop');
+const noteReadout = el('noteReadout');
+const stepReadout = el('stepReadout');
+const labelToggle = el('labelToggle');
+const labelModeText = el('labelModeText');
+const holeGlow = el('holeGlow');
+const toastEl = el('toast');
+const shareFallback = el('shareFallback');
+const errorBanner = el('errorBanner');
+const volumeRange = el('volumeRange');
+const volumeValue = el('volumeValue');
+const toneSelect = el('toneSelect');
+const sustainSelect = el('sustainSelect');
+const labelSelect = el('labelSelect');
+const hapticToggle = el('hapticToggle');
+
+const tineNodes = [];
+const noteToIndex = new Map();
+const keyboardToIndex = new Map();
+const activePointers = new Map();
+const lastPluckAt = new Array(KALIMBA_KEYS.length).fill(0);
+
+let currentSongId = '';
+let guideStep = 0;
+let isDemoPlaying = false;
+let demoTimer = null;
+let toastTimer = null;
+let glowTimer = null;
+
+function activeLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function tNow() {
+  return messages[activeLang()] || messages.en;
+}
+
+function showToast(text) {
+  toastEl.textContent = text;
+  toastEl.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toastEl.hidden = true;
+  }, 1800);
+}
+
+function labelCodeText(mode) {
+  if (mode === 'num') return '123';
+  if (mode === 'note') return 'CDE';
+  return '123·C';
+}
+
+function formatJianpuText(item) {
+  return item.jianpu + (item.oct === 2 ? '••' : item.oct === 1 ? '•' : '');
+}
+
+// Build 17 realistic spring-steel tines
+function buildTines() {
+  tineBed.replaceChildren();
+  tineNodes.length = 0;
+  noteToIndex.clear();
+  keyboardToIndex.clear();
+
+  KALIMBA_KEYS.forEach((item, index) => {
+    noteToIndex.set(item.note, index);
+    keyboardToIndex.set(item.key, index);
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'tine' + (item.marked ? ' marked' : '');
+    btn.dataset.index = String(index);
+    btn.dataset.note = item.note;
+    btn.style.setProperty('--tine-len', String(item.len));
+    btn.setAttribute('aria-label', item.note + ' (' + formatJianpuText(item) + ')');
+
+    const wrap = document.createElement('span');
+    wrap.className = 'tine-label';
+
+    const dots = document.createElement('span');
+    dots.className = 'tine-dots';
+    dots.setAttribute('aria-hidden', 'true');
+    for (let d = 0; d < item.oct; d++) {
+      const dot = document.createElement('span');
+      dot.className = 'oct-dot';
+      dots.append(dot);
+    }
+
+    const num = document.createElement('span');
+    num.className = 'tine-num';
+    num.textContent = item.jianpu;
+
+    const note = document.createElement('span');
+    note.className = 'tine-note';
+    note.textContent = item.note;
+
+    const hint = document.createElement('span');
+    hint.className = 'tine-keyhint';
+    hint.setAttribute('aria-hidden', 'true');
+    hint.textContent = item.key.toUpperCase();
+
+    wrap.append(dots, num, note, hint);
+    btn.append(wrap);
+    btn.addEventListener('click', event => {
+      // Keyboard activation via Enter/Space or synthetic click trigger
+      if (event.detail === 0) pluck(index, 0.92);
+    });
+
+    tineBed.append(btn);
+    tineNodes.push(btn);
+  });
+}
+
+function applyLabelMode(mode) {
+  prefs.labels = mode;
+  tineBed.dataset.labels = mode;
+  labelModeText.textContent = labelCodeText(mode);
+  labelSelect.value = mode;
+  savePrefs(prefs);
+}
+
+function getSongById(id) {
+  return KALIMBA_SONGS.find(song => song.id === id) || null;
+}
+
+function updateGuideUI() {
+  for (const node of tineNodes) node.classList.remove('guide');
+  const song = getSongById(currentSongId);
+  if (!song) {
+    stepReadout.textContent = '';
+    demoToggle.disabled = true;
+    return;
+  }
+  demoToggle.disabled = false;
+  const total = song.steps.length;
+  const idx = Math.max(0, Math.min(total - 1, guideStep));
+  const paddedCur = String(idx + 1).padStart(2, '0');
+  const paddedTot = String(total).padStart(2, '0');
+  stepReadout.textContent = paddedCur + '/' + paddedTot;
+  const [targetNote] = song.steps[idx];
+  const tineIdx = noteToIndex.get(targetNote);
+  if (tineIdx !== undefined && tineNodes[tineIdx]) {
+    tineNodes[tineIdx].classList.add('guide');
+  }
+}
+
+function stopDemo() {
+  clearTimeout(demoTimer);
+  demoTimer = null;
+  isDemoPlaying = false;
+  demoToggle.setAttribute('aria-pressed', 'false');
+  demoToggle.setAttribute('aria-label', tNow().playDemo);
+  demoIconPlay.hidden = false;
+  demoIconStop.hidden = true;
+}
+
+function scheduleDemoStep() {
+  const song = getSongById(currentSongId);
+  if (!isDemoPlaying || !song) {
+    stopDemo();
+    return;
+  }
+  if (guideStep >= song.steps.length) {
+    guideStep = 0;
+    stopDemo();
+    updateGuideUI();
+    showToast(tNow().melodyComplete);
+    return;
+  }
+  const [noteName, beats] = song.steps[guideStep];
+  const idx = noteToIndex.get(noteName);
+  updateGuideUI();
+  if (idx !== undefined) {
+    pluck(idx, 0.9, true);
+  }
+  guideStep += 1;
+  const beatMs = 60000 / song.bpm;
+  demoTimer = setTimeout(scheduleDemoStep, Math.round(beats * beatMs));
+}
+
+function startDemo() {
+  const song = getSongById(currentSongId);
+  if (!song) return;
+  if (guideStep >= song.steps.length) guideStep = 0;
+  isDemoPlaying = true;
+  demoToggle.setAttribute('aria-pressed', 'true');
+  demoToggle.setAttribute('aria-label', tNow().stopDemo);
+  demoIconPlay.hidden = true;
+  demoIconStop.hidden = false;
+  scheduleDemoStep();
+}
+
+function pluck(index, velocity = 1, fromDemo = false) {
+  const item = KALIMBA_KEYS[index];
+  const node = tineNodes[index];
+  if (!item || !node) return;
+
+  const now = performance.now();
+  if (!fromDemo && now - lastPluckAt[index] < 55) return;
+  lastPluckAt[index] = now;
+
+  synth.play(item.freq, velocity);
+
+  if (!fromDemo && prefs.haptic && typeof navigator.vibrate === 'function') {
+    try { navigator.vibrate(7); } catch {}
+  }
+
+  // Trigger clean cantilever vibration without layout shift
+  node.classList.remove('vibrating', 'struck');
+  void node.offsetWidth;
+  node.classList.add('vibrating', 'struck');
+  setTimeout(() => node.classList.remove('struck'), 160);
+
+  // Subtle warm pulse in the center soundhole
+  holeGlow.classList.add('pulse');
+  clearTimeout(glowTimer);
+  glowTimer = setTimeout(() => holeGlow.classList.remove('pulse'), 140);
+
+  noteReadout.textContent = item.note + ' · ' + formatJianpuText(item);
+
+  // Advance guided melody when the player plucks the highlighted tine
+  if (!fromDemo) {
+    const song = getSongById(currentSongId);
+    if (song && guideStep < song.steps.length) {
+      const [expectedNote] = song.steps[guideStep];
+      if (item.note === expectedNote) {
+        guideStep += 1;
+        if (guideStep >= song.steps.length) {
+          guideStep = 0;
+          updateGuideUI();
+          showToast(tNow().melodyComplete);
+        } else {
+          updateGuideUI();
+        }
+      }
+    }
+  }
+}
+
+function tineIndexAtPoint(clientX, clientY) {
+  const target = document.elementFromPoint(clientX, clientY);
+  const tine = target?.closest?.('.tine');
+  if (!tine || !tineBed.contains(tine)) return -1;
+  const idx = Number(tine.dataset.index);
+  return Number.isInteger(idx) ? idx : -1;
+}
+
+tineBed.addEventListener('pointerdown', event => {
+  if (event.button && event.button !== 0) return;
+  const idx = tineIndexAtPoint(event.clientX, event.clientY);
+  if (idx < 0) return;
+  try { tineBed.setPointerCapture(event.pointerId); } catch {}
+  activePointers.set(event.pointerId, idx);
+  pluck(idx, event.pressure > 0 ? 0.65 + event.pressure * 0.5 : 0.96);
+});
+
+tineBed.addEventListener('pointermove', event => {
+  if (!activePointers.has(event.pointerId)) return;
+  const idx = tineIndexAtPoint(event.clientX, event.clientY);
+  const prev = activePointers.get(event.pointerId);
+  if (idx >= 0 && idx !== prev) {
+    activePointers.set(event.pointerId, idx);
+    pluck(idx, 0.84);
+  }
+});
+
+function releasePointer(event) {
+  activePointers.delete(event.pointerId);
+}
+tineBed.addEventListener('pointerup', releasePointer);
+tineBed.addEventListener('pointercancel', releasePointer);
+
+function populateSelectOptions() {
+  const t = tNow();
+
+  const savedSong = currentSongId;
+  songSelect.replaceChildren();
+  songSelect.add(new Option(t.freePlay, ''));
+  for (const song of KALIMBA_SONGS) {
+    songSelect.add(new Option(t[song.labelKey], song.id));
+  }
+  songSelect.value = savedSong;
+
+  toneSelect.replaceChildren(
+    new Option(t.toneWarm, 'warm'),
+    new Option(t.toneBright, 'bright'),
+    new Option(t.toneSoft, 'soft')
+  );
+  toneSelect.value = prefs.tone;
+
+  sustainSelect.replaceChildren(
+    new Option(t.sustainStd, 'standard'),
+    new Option(t.sustainLong, 'long')
+  );
+  sustainSelect.value = prefs.sustain;
+
+  labelSelect.replaceChildren(
+    new Option(t.labelBoth, 'both'),
+    new Option(t.labelNum, 'num'),
+    new Option(t.labelNote, 'note')
+  );
+  labelSelect.value = prefs.labels;
+}
+
+function translate() {
+  const code = activeLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  document.title = t.appName;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+
+  el('version').textContent = RELEASE + ' · Beta';
+  el('language').setAttribute('aria-label', t.language);
+  el('help').setAttribute('aria-label', t.help);
+  el('close').setAttribute('aria-label', t.close);
+  el('songSelect').setAttribute('aria-label', t.melodyLabel);
+  el('labelToggle').setAttribute('aria-label', t.labelToggleAria);
+  demoToggle.setAttribute('aria-label', isDemoPlaying ? t.stopDemo : t.playDemo);
+
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (t[key]) node.textContent = t[key];
+  }
+
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'pocket-kalimba', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+
+  populateSelectOptions();
+  updateGuideUI();
+}
+
+// Language selector setup
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) {
+  language.add(new Option(text.name, code));
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem(langStorageKey, choice);
+    else localStorage.removeItem(langStorageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => {
+  if (!choice) translate();
+});
+
+// Controls wiring
+labelToggle.onclick = () => {
+  const order = ['both', 'num', 'note'];
+  const next = order[(order.indexOf(prefs.labels) + 1) % order.length];
+  applyLabelMode(next);
+};
+
+songSelect.onchange = () => {
+  stopDemo();
+  currentSongId = songSelect.value;
+  guideStep = 0;
+  updateGuideUI();
+};
+
+demoToggle.onclick = () => {
+  if (!currentSongId) return;
+  if (isDemoPlaying) stopDemo();
+  else startDemo();
+};
+
+el('help').onclick = () => {
+  shareFallback.hidden = true;
+  dialog.showModal();
+};
+
+volumeRange.value = String(prefs.volume);
+volumeValue.textContent = prefs.volume + '%';
+volumeRange.oninput = () => {
+  const val = Math.max(0, Math.min(100, Number(volumeRange.value) || 0));
+  prefs.volume = val;
+  volumeValue.textContent = val + '%';
+  synth.setVolume(val / 100);
+  savePrefs(prefs);
+};
+
+toneSelect.onchange = () => {
+  prefs.tone = toneSelect.value;
+  synth.setTone(prefs.tone);
+  savePrefs(prefs);
+};
+
+sustainSelect.onchange = () => {
+  prefs.sustain = sustainSelect.value;
+  synth.setSustain(prefs.sustain);
+  savePrefs(prefs);
+};
+
+labelSelect.onchange = () => {
+  applyLabelMode(labelSelect.value);
+};
+
+hapticToggle.checked = prefs.haptic;
+hapticToggle.onchange = () => {
+  prefs.haptic = hapticToggle.checked;
+  savePrefs(prefs);
+};
+
+// Share action inside Help dialog top (R053 personal instant instrument)
+el('shareBtn').onclick = async () => {
+  const t = tNow();
+  const shareUrl = location.protocol === 'file:'
+    ? 'https://peterkuo.github.io/pocket-kalimba/'
+    : location.origin + location.pathname;
+  const shareData = { title: t.appName, text: t.shareText, url: shareUrl };
+  if (navigator.share) {
+    try {
+      await navigator.share(shareData);
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(shareUrl);
+      shareFallback.hidden = true;
+      showToast(t.copied);
+      return;
+    }
+  } catch {}
+  shareFallback.textContent = shareUrl;
+  shareFallback.hidden = false;
+};
+
+// Error recovery button (resets local preferences without forcing reload)
+el('errorReset').onclick = () => {
+  stopDemo();
+  try {
+    localStorage.removeItem(prefsStorageKey);
+    localStorage.removeItem(langStorageKey);
+  } catch {}
+  prefs = { ...defaultPrefs };
+  synth.setVolume(prefs.volume / 100);
+  synth.setTone(prefs.tone);
+  synth.setSustain(prefs.sustain);
+  volumeRange.value = String(prefs.volume);
+  volumeValue.textContent = prefs.volume + '%';
+  hapticToggle.checked = prefs.haptic;
+  applyLabelMode(prefs.labels);
+  choice = undefined;
+  translate();
+  errorBanner.hidden = true;
+  showToast(tNow().prefsResetDone);
+};
+
+window.addEventListener('error', () => {
+  errorBanner.hidden = false;
+});
+window.addEventListener('unhandledrejection', () => {
+  errorBanner.hidden = false;
+});
+
+// Suspend AudioContext and halt active demo when tab moves to background (R020 friendly)
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') {
+    stopDemo();
+    activePointers.clear();
+    synth.suspend();
+  }
+});
+
+// Unified keyboard shortcuts (?, Esc, and Z-M / A-J / Q-E instrument keys)
+document.addEventListener('keydown', event => {
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  const tag = event.target?.tagName;
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+
+  if (event.key === '?' && !dialog.open) {
+    event.preventDefault();
+    shareFallback.hidden = true;
+    dialog.showModal();
+    return;
+  }
+  if (dialog.open) return;
+
+  if (event.repeat) return;
+  const idx = keyboardToIndex.get(event.key.toLowerCase());
+  if (idx !== undefined) {
+    event.preventDefault();
+    pluck(idx, 0.94);
+  }
+});
+
+// Boot
+buildTines();
+applyLabelMode(prefs.labels);
+translate();
+</script>
+</body>
+</html>

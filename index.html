@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#eae4d8">
+  <meta name="description" content="Pocket Kalimba — a walnut 17-key C-major thumb piano synthesized in real time with Web Audio. Multi-touch, glissando, numbered/letter labels, and 3 guided melodies. Fully offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Pocket Kalimba">
+  <meta property="og:description" content="A tactile 17-key C-major walnut kalimba synthesized offline with Karplus-Strong physical resonance, multi-touch glissando, and guided melodies.">
+  <title>Pocket Kalimba</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./synth.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="title-group">
+        <strong id="appTitle" data-text="appName">Pocket Kalimba</strong>
+        <span class="meta-line" dir="ltr">
+          <small id="version">v001 · Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="header-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="control-strip" aria-label="Instrument controls">
+      <div class="readout-box" aria-live="polite" aria-atomic="true">
+        <span id="noteReadout" class="note-readout" dir="ltr">—</span>
+        <span id="stepReadout" class="step-readout" dir="ltr"></span>
+      </div>
+
+      <button id="labelToggle" type="button" class="pill-btn" aria-label="Toggle labels">
+        <span id="labelModeText" dir="ltr">123·C</span>
+      </button>
+
+      <div class="song-group">
+        <select id="songSelect" aria-label="Melody"></select>
+        <button id="demoToggle" type="button" class="icon-btn" aria-label="Play demo" aria-pressed="false">
+          <svg id="demoIconPlay" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>
+          </svg>
+          <svg id="demoIconStop" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" hidden>
+            <rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <section class="stage" aria-label="17-key C-major kalimba">
+      <div class="kalimba" dir="ltr">
+        <div class="kalimba-body">
+          <div class="kalimba-grain" aria-hidden="true"></div>
+          <div class="kalimba-bridge-top" aria-hidden="true">
+            <span class="screw screw-left"></span>
+            <span class="saddle"></span>
+            <span class="screw screw-right"></span>
+          </div>
+          <div class="kalimba-soundhole" aria-hidden="true">
+            <span class="rosette-outer"></span>
+            <span class="rosette-inner"></span>
+            <span class="hole-glow" id="holeGlow"></span>
+          </div>
+          <div class="kalimba-keybed" id="tineBed" role="group" aria-label="Kalimba tines"></div>
+          <div class="kalimba-thumb-hint" id="hintText" data-text="playHint"></div>
+        </div>
+      </div>
+    </section>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <div id="errorBanner" class="error-banner" role="alert" hidden>
+      <span data-text="errorFallback">Something went wrong. Reset settings to recover.</span>
+      <button id="errorReset" type="button" data-text="resetPrefs">Reset settings</button>
+    </div>
+  </main>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <div class="share-top">
+      <button id="shareBtn" type="button" class="share-btn">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/>
+          <polyline points="16 6 12 2 8 6"/>
+          <line x1="12" y1="2" x2="12" y2="15"/>
+        </svg>
+        <span data-text="shareApp">Share Pocket Kalimba</span>
+      </button>
+      <p id="shareFallback" class="share-fallback" hidden></p>
+    </div>
+
+    <div class="prefs-card">
+      <h3 data-text="prefsTitle">Preferences</h3>
+      <label class="pref-row">
+        <span data-text="volumeLabel">Volume</span>
+        <span class="range-wrap">
+          <input id="volumeRange" type="range" min="0" max="100" step="1" value="80">
+          <output id="volumeValue" dir="ltr">80%</output>
+        </span>
+      </label>
+      <label class="pref-row">
+        <span data-text="toneLabel">Tone</span>
+        <select id="toneSelect"></select>
+      </label>
+      <label class="pref-row">
+        <span data-text="sustainLabel">Resonance</span>
+        <select id="sustainSelect"></select>
+      </label>
+      <label class="pref-row">
+        <span data-text="labelStyle">Key labels</span>
+        <select id="labelSelect"></select>
+      </label>
+      <label class="pref-row pref-check">
+        <span data-text="hapticLabel">Haptic touch feedback</span>
+        <input id="hapticToggle" type="checkbox" checked>
+      </label>
+    </div>
+
+    <div class="help-copy">
+      <p data-text="helpIntro"></p>
+      <p data-text="helpGuide"></p>
+      <p data-text="helpAudio"></p>
+      <p data-text="helpKeyboard"></p>
+    </div>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="pocket-kalimba.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=pocket-kalimba&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+</body>
+</html>
