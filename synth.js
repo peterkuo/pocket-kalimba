@@ -22,7 +22,7 @@ const KALIMBA_KEYS = [
   { note: 'E6', freq: 1318.51, jianpu: '3', oct: 2, key: 'e', marked: false, len: 0.39 }
 ];
 
-// Three public-domain melodies playable comfortably on C-major 17-key kalimba.
+// Four public-domain melodies playable comfortably on C-major 17-key kalimba.
 // Each step is [noteName, beats].
 const KALIMBA_SONGS = [
   {
@@ -67,6 +67,22 @@ const KALIMBA_SONGS = [
       ['G4', 1], ['E4', 1], ['E4', 2], ['F4', 1], ['D4', 1], ['D4', 2],
       ['C4', 1], ['E4', 1], ['G4', 1], ['G4', 1], ['C4', 4]
     ]
+  },
+  {
+    id: 'canon',
+    labelKey: 'songCanon',
+    bpm: 104,
+    steps: [
+      ['E5', 2], ['D5', 2], ['C5', 2], ['B4', 2],
+      ['A4', 2], ['G4', 2], ['A4', 2], ['B4', 2],
+      ['E6', 2], ['D6', 2], ['C6', 2], ['B5', 2],
+      ['A5', 2], ['G5', 2], ['A5', 2], ['B5', 2],
+      ['C6', 1], ['G5', 1], ['E5', 1], ['G5', 1], ['B5', 1], ['G5', 1], ['D5', 1], ['G5', 1],
+      ['A5', 1], ['E5', 1], ['C5', 1], ['E5', 1], ['G5', 1], ['D5', 1], ['B4', 1], ['D5', 1],
+      ['F5', 1], ['C5', 1], ['A4', 1], ['C5', 1], ['E5', 1], ['C5', 1], ['G4', 1], ['C5', 1],
+      ['F5', 1], ['A5', 1], ['G5', 1], ['F5', 1], ['G5', 1], ['B5', 1], ['D6', 1], ['B5', 1],
+      ['C6', 4]
+    ]
   }
 ];
 
@@ -93,6 +109,7 @@ class KalimbaSynth {
     this.dryGain = null;
     this.compressor = null;
     this.bufferCache = new Map();
+    this.warmupTimer = null;
     this.volume = 0.8;
     this.tone = 'warm';
     this.sustain = 'standard';
@@ -168,7 +185,41 @@ class KalimbaSynth {
     this.compressor = compressor;
     this.master = master;
     this.applyToneFilter();
+    this.scheduleWarmup();
     return ctx;
+  }
+
+  cancelWarmup() {
+    if (this.warmupTimer !== null) {
+      clearTimeout(this.warmupTimer);
+      this.warmupTimer = null;
+    }
+  }
+
+  scheduleWarmup() {
+    this.cancelWarmup();
+    if (!this.ctx) return;
+    const tone = this.tone;
+    const sustain = this.sustain;
+    let cursor = 0;
+    const step = () => {
+      this.warmupTimer = null;
+      if (!this.ctx || this.tone !== tone || this.sustain !== sustain) return;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      while (cursor < KALIMBA_KEYS.length) {
+        const freq = KALIMBA_KEYS[cursor].freq;
+        cursor += 1;
+        const key = freq.toFixed(2) + ':' + tone + ':' + sustain;
+        if (!this.bufferCache.has(key)) {
+          this.getBuffer(freq, tone, sustain);
+          break;
+        }
+      }
+      if (cursor < KALIMBA_KEYS.length) {
+        this.warmupTimer = setTimeout(step, 18);
+      }
+    };
+    this.warmupTimer = setTimeout(step, 40);
   }
 
   createChamberIR(ctx) {
@@ -209,11 +260,13 @@ class KalimbaSynth {
     if (tone !== 'warm' && tone !== 'bright' && tone !== 'soft') return;
     this.tone = tone;
     this.applyToneFilter();
+    if (this.ctx) this.scheduleWarmup();
   }
 
   setSustain(sustain) {
     if (sustain !== 'standard' && sustain !== 'long') return;
     this.sustain = sustain;
+    if (this.ctx) this.scheduleWarmup();
   }
 
   applyToneFilter() {
@@ -351,6 +404,7 @@ class KalimbaSynth {
   }
 
   suspend() {
+    this.cancelWarmup();
     if (this.ctx && this.ctx.state === 'running') {
       this.ctx.suspend().catch(() => {});
     }

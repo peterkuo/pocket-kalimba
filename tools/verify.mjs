@@ -12,7 +12,7 @@ const { messages, detectLanguage } = createRequire(import.meta.url)('../locales.
 const { KALIMBA_KEYS, KALIMBA_SONGS } = createRequire(import.meta.url)('../synth.js');
 const read = file => readFileSync(file,'utf8').replaceAll('\r\n','\n');
 
-test('17-key C-major kalimba layout and 3 melodies are valid', () => {
+test('17-key C-major kalimba layout and 4 melodies are valid', () => {
   assert.equal(KALIMBA_KEYS.length, 17);
   const notes = new Set(KALIMBA_KEYS.map(k => k.note));
   assert.equal(notes.size, 17);
@@ -24,7 +24,8 @@ test('17-key C-major kalimba layout and 3 melodies are valid', () => {
     assert.match(k.jianpu, /^[1-7]$/);
     assert.ok(k.len > 0.35 && k.len <= 1.0);
   }
-  assert.equal(KALIMBA_SONGS.length, 3);
+  assert.equal(KALIMBA_SONGS.length, 4);
+  let usesUpperRegister = false;
   for (const song of KALIMBA_SONGS) {
     assert.ok(song.steps.length >= 20);
     assert.ok(song.bpm > 60 && song.bpm < 200);
@@ -32,8 +33,10 @@ test('17-key C-major kalimba layout and 3 melodies are valid', () => {
     for (const [note, beats] of song.steps) {
       assert.ok(notes.has(note), `Unknown note ${note} in ${song.id}`);
       assert.ok(beats > 0);
+      if (/[56]$/.test(note)) usesUpperRegister = true;
     }
   }
+  assert.ok(usesUpperRegister, 'At least one melody should use upper-register tines');
 });
 
 test('manual update instructions require a visible update control', () => {

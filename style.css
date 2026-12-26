@@ -170,9 +170,10 @@ button:active {
 .readout-box {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   min-height: var(--tap-min);
-  min-width: 7.4rem;
+  min-width: 4.6rem;
   padding: 4px 10px;
   border-radius: var(--radius);
   background: #dfd7c9;
@@ -195,6 +196,10 @@ button:active {
   color: #5c4f41;
   min-width: 2.8rem;
   text-align: right;
+}
+
+.step-readout:empty {
+  display: none;
 }
 
 .pill-btn {
@@ -554,6 +559,22 @@ button:active {
   color: #2b1a04;
 }
 
+.tine.guide-pulse::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: rgba(255, 248, 214, 0.88);
+  box-shadow: 0 0 22px rgba(255, 224, 130, 0.95);
+  animation: tine-guide-flash 200ms ease-out forwards;
+}
+
+@keyframes tine-guide-flash {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
 .tine.struck {
   filter: brightness(1.12);
 }
@@ -613,9 +634,9 @@ button:active {
 
 .tine-keyhint {
   margin-top: 2px;
-  font-size: 0.56rem;
-  opacity: 0.42;
-  font-weight: 500;
+  font-size: 0.6rem;
+  opacity: 0.62;
+  font-weight: 600;
   display: none;
 }
 
@@ -652,11 +673,12 @@ button:active {
   user-select: text;
 }
 
-/* Non-shifting floating toast */
+/* Non-shifting floating toast (Top Layer via popover="manual") */
 .toast {
   position: fixed;
-  left: 50%;
-  bottom: max(20px, env(safe-area-inset-bottom, 0px) + 14px);
+  inset: auto auto max(20px, env(safe-area-inset-bottom, 0px) + 14px) 50%;
+  margin: 0;
+  border: 0;
   transform: translateX(-50%);
   background: #2b2118;
   color: #f6efe4;
@@ -969,6 +991,17 @@ pre {
 
 /* Mobile portrait ergonomics */
 @media (max-width: 600px) {
+  body {
+    padding-inline:
+      max(4px, env(safe-area-inset-left, 0px))
+      max(4px, env(safe-area-inset-right, 0px));
+  }
+
+  .topbar,
+  .control-strip {
+    padding-inline: 6px;
+  }
+
   .topbar {
     gap: 6px;
     flex-wrap: nowrap;
@@ -997,7 +1030,7 @@ pre {
   }
 
   .readout-box {
-    min-width: 6.4rem;
+    min-width: 4.2rem;
     padding-inline: 8px;
   }
 
@@ -1016,8 +1049,8 @@ pre {
   }
 
   .kalimba-body {
-    padding: 16px 8px 14px;
-    border-radius: 24px 24px 40px 40px;
+    padding: 14px 3px 12px;
+    border-radius: 18px 18px 34px 34px;
   }
 
   .kalimba-bridge-top {
@@ -1027,8 +1060,8 @@ pre {
   }
 
   .kalimba-keybed {
-    gap: 1.5px;
-    padding-inline: 6px;
+    gap: 1px;
+    padding-inline: 2px;
     margin-top: -4px;
   }
 
@@ -1038,22 +1071,31 @@ pre {
   }
 
   .tine-num {
-    font-size: 0.62rem;
+    font-size: 0.68rem;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
   }
 
   .tine-note {
-    font-size: 0.44rem;
+    font-size: 0.54rem;
+    font-weight: 700;
+    opacity: 0.92;
+    letter-spacing: -0.04em;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
   }
 
   .kalimba-keybed[data-labels="note"] .tine-note {
-    font-size: 0.48rem;
-    letter-spacing: -0.04em;
+    font-size: 0.58rem;
+    letter-spacing: -0.05em;
   }
 }
 
 /* Mobile landscape compact layout */
 @media (max-height: 460px) {
   .shell {
+    gap: 4px;
+  }
+
+  .topbar {
     gap: 6px;
   }
 
@@ -1063,7 +1105,7 @@ pre {
   }
 
   .kalimba-body {
-    padding: 10px 10px 8px;
+    padding: 10px 8px 8px;
   }
 
   .tine {

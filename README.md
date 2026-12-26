@@ -4,7 +4,7 @@ Play online: [https://peterkuo.github.io/pocket-kalimba/](https://peterkuo.githu
 
 A tactile 17-key C-major walnut kalimba (thumb piano) for iPhone, iPad, Android phones and tablets, and desktop browsers. Every note is synthesized in real time using Web Audio Karplus-Strong waveguide synthesis, cantilever steel tine overtones, and a synthetic walnut chamber resonance — zero audio files, zero external dependencies, 100% offline capable.
 
-> **Status**: `v001 · Beta` — core instrument, multi-touch glissando, labels, and guided melodies are live and verified; real-device acoustic tuning and visual refinement are planned before graduating from Beta.
+> **Status**: `v002 · Beta` — core instrument, multi-touch glissando, labels, and 4 guided melodies (including upper-register Canon in C) are live and verified; real-device acoustic tuning is planned before graduating from Beta.
 
 ## Features
 
@@ -12,8 +12,8 @@ A tactile 17-key C-major walnut kalimba (thumb piano) for iPhone, iPad, Android 
 - **Pure Web Audio physical synthesis**: Karplus-Strong damped delay waveguide blended with Euler-Bernoulli beam overtones, dual-peak walnut soundbox EQ, synthetic impulse-response chamber reverb, and soft polyphonic limiting.
 - **Multi-touch & glissando**: slide across tines with one or multiple fingers to play smooth arpeggios; desktop keyboard supports `Z–M` (`C4–B4`), `A–J` (`C5–B5`), and `Q–E` (`C6–E6`).
 - **Switchable key labels**: cycle between `123·C` (jianpu + note name), `123` (numbered with octave dots), and `CDE` (pitch names).
-- **3 guided public-domain melodies**: Twinkle Twinkle Little Star, Ode to Joy, and Lightly Row with amber target highlights and optional auto-demo playback.
-- **Preferences inside Help (`?`)**: volume slider, 3 tone presets (Warm walnut, Bright steel, Soft evening), resonance sustain (Standard / Long), key labels, and haptic touch toggle.
+- **4 guided public-domain melodies**: Twinkle Twinkle Little Star, Ode to Joy, Lightly Row, and Canon in C (upper register `B4–E6`) with amber target highlights, repeated-note flash cues, one-tap restart, and optional auto-demo playback.
+- **Preferences inside Help (`?`)**: volume slider, 3 tone presets (Warm walnut, Bright steel, Soft evening), resonance sustain (Standard / Long), and haptic touch toggle.
 - **18 languages & RTL support**: Automatic follows your browser's primary language (falling back to English).
 
 ## Privacy and page views

@@ -58,6 +58,7 @@ const songSelect = el('songSelect');
 const demoToggle = el('demoToggle');
 const demoIconPlay = el('demoIconPlay');
 const demoIconStop = el('demoIconStop');
+const songReset = el('songReset');
 const noteReadout = el('noteReadout');
 const stepReadout = el('stepReadout');
 const labelToggle = el('labelToggle');
@@ -70,7 +71,6 @@ const volumeRange = el('volumeRange');
 const volumeValue = el('volumeValue');
 const toneSelect = el('toneSelect');
 const sustainSelect = el('sustainSelect');
-const labelSelect = el('labelSelect');
 const hapticToggle = el('hapticToggle');
 
 const tineNodes = [];
@@ -85,6 +85,7 @@ let isDemoPlaying = false;
 let demoTimer = null;
 let toastTimer = null;
 let glowTimer = null;
+let guidePulseTimer = null;
 
 function activeLang() {
   return choice || detectLanguage(navigator.languages, navigator.language);
@@ -97,8 +98,15 @@ function tNow() {
 function showToast(text) {
   toastEl.textContent = text;
   toastEl.hidden = false;
+  if (typeof toastEl.showPopover === 'function') {
+    try { toastEl.hidePopover(); } catch {}
+    try { toastEl.showPopover(); } catch {}
+  }
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
+    if (typeof toastEl.hidePopover === 'function') {
+      try { toastEl.hidePopover(); } catch {}
+    }
     toastEl.hidden = true;
   }, 1800);
 }
@@ -173,7 +181,6 @@ function applyLabelMode(mode) {
   prefs.labels = mode;
   tineBed.dataset.labels = mode;
   labelModeText.textContent = labelCodeText(mode);
-  labelSelect.value = mode;
   savePrefs(prefs);
 }
 
@@ -181,15 +188,18 @@ function getSongById(id) {
   return KALIMBA_SONGS.find(song => song.id === id) || null;
 }
 
-function updateGuideUI() {
-  for (const node of tineNodes) node.classList.remove('guide');
+function updateGuideUI(pulse = false) {
+  clearTimeout(guidePulseTimer);
+  for (const node of tineNodes) node.classList.remove('guide', 'guide-pulse');
   const song = getSongById(currentSongId);
   if (!song) {
     stepReadout.textContent = '';
     demoToggle.disabled = true;
+    songReset.hidden = true;
     return;
   }
   demoToggle.disabled = false;
+  songReset.hidden = false;
   const total = song.steps.length;
   const idx = Math.max(0, Math.min(total - 1, guideStep));
   const paddedCur = String(idx + 1).padStart(2, '0');
@@ -198,7 +208,13 @@ function updateGuideUI() {
   const [targetNote] = song.steps[idx];
   const tineIdx = noteToIndex.get(targetNote);
   if (tineIdx !== undefined && tineNodes[tineIdx]) {
-    tineNodes[tineIdx].classList.add('guide');
+    const targetNode = tineNodes[tineIdx];
+    targetNode.classList.add('guide');
+    if (pulse) {
+      void targetNode.offsetWidth;
+      targetNode.classList.add('guide-pulse');
+      guidePulseTimer = setTimeout(() => targetNode.classList.remove('guide-pulse'), 240);
+    }
   }
 }
 
@@ -227,7 +243,7 @@ function scheduleDemoStep() {
   }
   const [noteName, beats] = song.steps[guideStep];
   const idx = noteToIndex.get(noteName);
-  updateGuideUI();
+  updateGuideUI(true);
   if (idx !== undefined) {
     pluck(idx, 0.9, true);
   }
@@ -278,6 +294,10 @@ function pluck(index, velocity = 1, fromDemo = false) {
 
   // Advance guided melody when the player plucks the highlighted tine
   if (!fromDemo) {
+    if (isDemoPlaying) {
+      stopDemo();
+      updateGuideUI(false);
+    }
     const song = getSongById(currentSongId);
     if (song && guideStep < song.steps.length) {
       const [expectedNote] = song.steps[guideStep];
@@ -285,10 +305,10 @@ function pluck(index, velocity = 1, fromDemo = false) {
         guideStep += 1;
         if (guideStep >= song.steps.length) {
           guideStep = 0;
-          updateGuideUI();
+          updateGuideUI(true);
           showToast(tNow().melodyComplete);
         } else {
-          updateGuideUI();
+          updateGuideUI(true);
         }
       }
     }
@@ -351,13 +371,6 @@ function populateSelectOptions() {
     new Option(t.sustainLong, 'long')
   );
   sustainSelect.value = prefs.sustain;
-
-  labelSelect.replaceChildren(
-    new Option(t.labelBoth, 'both'),
-    new Option(t.labelNum, 'num'),
-    new Option(t.labelNote, 'note')
-  );
-  labelSelect.value = prefs.labels;
 }
 
 function translate() {
@@ -376,6 +389,7 @@ function translate() {
   el('songSelect').setAttribute('aria-label', t.melodyLabel);
   el('labelToggle').setAttribute('aria-label', t.labelToggleAria);
   demoToggle.setAttribute('aria-label', isDemoPlaying ? t.stopDemo : t.playDemo);
+  songReset.setAttribute('aria-label', t.restartMelody);
 
   for (const node of document.querySelectorAll('[data-text]')) {
     const key = node.dataset.text;
@@ -437,6 +451,13 @@ demoToggle.onclick = () => {
   else startDemo();
 };
 
+songReset.onclick = () => {
+  if (!currentSongId) return;
+  stopDemo();
+  guideStep = 0;
+  updateGuideUI(true);
+};
+
 el('help').onclick = () => {
   shareFallback.hidden = true;
   dialog.showModal();
@@ -462,10 +483,6 @@ sustainSelect.onchange = () => {
   prefs.sustain = sustainSelect.value;
   synth.setSustain(prefs.sustain);
   savePrefs(prefs);
-};
-
-labelSelect.onchange = () => {
-  applyLabelMode(labelSelect.value);
 };
 
 hapticToggle.checked = prefs.haptic;

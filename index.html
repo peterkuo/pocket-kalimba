@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#eae4d8">
-  <meta name="description" content="Pocket Kalimba — a walnut 17-key C-major thumb piano synthesized in real time with Web Audio. Multi-touch, glissando, numbered/letter labels, and 3 guided melodies. Fully offline.">
+  <meta name="description" content="Pocket Kalimba — a walnut 17-key C-major thumb piano synthesized in real time with Web Audio. Multi-touch, glissando, numbered/letter labels, and 4 guided melodies. Fully offline.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Pocket Kalimba">
   <meta property="og:description" content="A tactile 17-key C-major walnut kalimba synthesized offline with Karplus-Strong physical resonance, multi-touch glissando, and guided melodies.">
@@ -30,7 +30,7 @@
       <div class="title-group">
         <strong id="appTitle" data-text="appName">Pocket Kalimba</strong>
         <span class="meta-line" dir="ltr">
-          <small id="version">v001 · Beta</small>
+          <small id="version">v002 · Beta</small>
           <small class="byline">by TaiOne</small>
         </span>
       </div>
@@ -60,6 +60,12 @@
             <rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/>
           </svg>
         </button>
+        <button id="songReset" type="button" class="icon-btn" aria-label="Restart melody" hidden>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+        </button>
       </div>
     </section>
 
@@ -83,7 +89,7 @@
       </div>
     </section>
 
-    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden></div>
     <div id="errorBanner" class="error-banner" role="alert" hidden>
       <span data-text="errorFallback">Something went wrong. Reset settings to recover.</span>
       <button id="errorReset" type="button" data-text="resetPrefs">Reset settings</button>
@@ -124,10 +130,6 @@
       <label class="pref-row">
         <span data-text="sustainLabel">Resonance</span>
         <select id="sustainSelect"></select>
-      </label>
-      <label class="pref-row">
-        <span data-text="labelStyle">Key labels</span>
-        <select id="labelSelect"></select>
       </label>
       <label class="pref-row pref-check">
         <span data-text="hapticLabel">Haptic touch feedback</span>

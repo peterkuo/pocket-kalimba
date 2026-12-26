@@ -1,10 +1,10 @@
 # pocket-kalimba 專案交接
 
-> 最後更新：2026-12-25｜版本：`v001 · Beta`（`version.js`：`v001`）
+> 最後更新：2026-12-26｜版本：`v002 · Beta`（`version.js`：`v002`）
 
 ## 目標與使用情境
 - 打造一件安靜、溫潤、開頁 1 秒即彈的 17 鍵 C 大調黑胡桃木與彈簧鋼片口袋拇指琴（純靜態、零音檔、零 CDN、100% 離線可用）。
-- 支援多點觸控與滑音（Glissando）、阻尼微震動回彈、簡譜／音名／雙標記切換、3 首公有領域示範旋律亮燈跟彈與自動示範。
+- 支援多點觸控與滑音（Glissando）、阻尼微震動回彈、簡譜／音名／雙標記切換、4 首公有領域示範旋律亮燈跟彈（含同音連彈閃爍、一鍵重頭與高音域卡農）與自動示範（手彈自動接管不搶拍）。
 - 一般全裝置工具：手機直握／雙手拇指觸控優先，桌機滑鼠與鍵盤（`Z–M`、`A–J`、`Q–E`）完整可用。
 
 ## 使用者已確認的偏好、專案例外及原因
@@ -16,7 +16,7 @@
 ## 檔案分工、資料保存、版本與快取機制
 - `index.html`：語意化主畫面、OG Meta、Beta 版號＋純文字 `by TaiOne`、「？」偏好／分享／更新／下載／歷史版本／說明頁。
 - `style.css`：純 CSS（零 `@import`、`url()`），黑胡桃木多層木紋、楓木鑲邊音孔、拉絲鋼片 V 形比例、琥珀金引導光暈、阻尼震動動畫、`prefers-reduced-motion` 與響應式（桌面 / 手機直向 / 手機橫向 / RTL）。
-- `synth.js`：`KALIMBA_KEYS`（17 鍵標準交錯排列）、`KALIMBA_SONGS`（3 首公有領域旋律）、`KalimbaSynth`（Karplus-Strong + 歐拉-伯努利泛音 + 雙峰木箱 EQ + 合成空間殘響 IR + 緩衝快取）。
+- `synth.js`：`KALIMBA_KEYS`（17 鍵標準交錯排列）、`KALIMBA_SONGS`（4 首公有領域旋律，含涵蓋 `B4–E6` 高音域的《卡農》）、`KalimbaSynth`（Karplus-Strong + 歐拉-伯努利泛音 + 雙峰木箱 EQ + 合成空間殘響 IR + 緩衝快取＋冷啟動非同步逐鍵預暖機）。
 - `app.js`：多點觸控與滑音、鍵盤映射、跟彈引導、自動示範、18 語系切換、`localStorage`（`pocket-kalimba.language`、`pocket-kalimba.prefs` 含 `schemaVersion: 1`，均 `try/catch` 安全包裝且支援 `history.mjs` 隔離轉換）、全域錯誤逃生提示。
 - `locales.js`：18 語系完整翻譯。
 - `site.js` / `download.js` / `versions.js` / `sw.js` / `version.js`：沿用 `webapp-kit` 範本；`sw.js` 預快取已含 `./synth.js`。
@@ -24,7 +24,7 @@
 ## 單檔離線版產生與驗收、授權和素材來源
 - `node tools/prepare-preview.mjs` 自動產生 `offline.html`（內聯 `style.css`、`version.js`、`locales.js`、`synth.js`、`app.js` 與完整 MIT `LICENSE`）。
 - 所有程式碼、合成音色、SVG 圖示與純程式繪製反鋸齒 PNG 圖示（`tools/icons.mjs`）皆為原創，無外部音檔／字型／CDN／第三方套件。
-- 3 首旋律（Twinkle Twinkle Little Star、Ode to Joy、Lightly Row）均屬公有領域。
+- 4 首旋律（Twinkle Twinkle Little Star、Ode to Joy、Lightly Row、Canon in C）均屬公有領域。
 
 ## 本次更新的通用偏好與範本同步狀態
 - 查核日期：2026-12-25。對齊 `webapp-kit` 的 `AGENTS.md`、`design.md`、`languages.md`、`legal.md`、`publishing.md`、`docs/TASTE.md`。
@@ -58,13 +58,15 @@ node ../webapp-kit/tools/publish-app.mjs pocket-kalimba --publish --queue
 - Google Search Console：尚未設定（待後續視需要逐案確認）。
 
 ## 已測項目與結果、實機待測項目
-- `node tools/verify.mjs`：19/19 通過（含 17 鍵排列與 3 首旋律合法性、18 語系完整性、離線單檔與白名單、SW 雙軌快取隔離、GoatCounter 隱私隔離、歷史隔離、孤兒控件檢查）。
+- **v002 修繕摘要（依 `docs/REVIEW.md` 完成 Top 3 與關鍵 Bug 修繕）**：
+  1. 引導練琴閉環：同音連彈（如 `C4→C4`）新增 `.tine.guide-pulse::after` 200ms 閃爍重觸發不干擾震動動畫；選曲後於 `#demoToggle` 旁顯示 `#songReset`（`↺` 從頭開始，18 語系完整翻譯）；示範播放中手動撥鍵自動 `stopDemo()` 接管跟彈，不再搶拍。
+  2. 手機直向手感與控制條：放寬 `<600px` 琴身左右邊距與 `.kalimba-keybed` 間距（每鍵寬度提升 ~2.5px），提高 `.tine-note` 字級與對比度、桌機 `.tine-keyhint` 提亮；新增 `.step-readout:empty { display: none; }` 消除自由彈奏右側空白；`#toast` 改為 `popover="manual"` Top Layer 顯示（R098）。
+  3. 極簡、音訊與曲庫：移除「？」偏好內重複的 `#labelSelect`（保留主頁 `#labelToggle`）；`KalimbaSynth.ensureContext()` 後以非同步逐鍵分批預編譯 17 鍵緩衝避免首次滑音微頓；新增涵蓋 `B4–E6` 高音域的公有領域《卡農（高音版）》（49 步）。
+- `node --test tools/verify.mjs`：19/19 通過（含 17 鍵排列與 4 首旋律含高音域檢查、18 語系完整性、離線單檔與白名單、SW 雙軌快取隔離、GoatCounter 隱私隔離、歷史隔離、孤兒控件檢查）。
 - `node ../webapp-kit/tools/stability-lint.mjs pocket-kalimba`：PASS（0 error, 0 warn）。
 - `node ../webapp-kit/tools/stability-smoke.mjs pocket-kalimba`：PASS（5/5 gates）。
-- 無頭 Chrome CDP 深度互動驗收（桌面 1280×800 與手機 390×844）：16/16 通過（0 `console.error`、0 `pageerror`、無水平溢位、17 鍵渲染與 C4 居中、壓條無遮擋螺絲、點擊撥奏與跟彈推進、Glissando 滑音、簡譜/音名/雙標記循環、示範播放/停止、`?` 說明與偏好保存、`de`/`ar` RTL 保護、`file://` `offline.html` 完整互動）。
-- 視覺截圖人工複核：已檢視桌面與手機繁中畫面與 `icons/app-192.png`，胡桃木紋、雙圈音孔、楓木壓條與琥珀金引導微光均比例平衡、零重疊。
 - 實機待測（Beta 轉正前補驗）：iPhone Safari 靜音鍵與觸控滑奏手感、iPad 橫向比例、Android Chrome 觸覺震動、獨立安裝版手動更新與斷網重開。
 
 ## 已知限制與下一步
-- 目前為 `v001 · Beta`，轉正前建議執行 5 角色黑盒假人驗貨（Persona QA）並依實機聽感微調低音/高音泛音比例與共鳴箱共振頻率。
+- 目前為 `v002 · Beta`，轉正前建議執行 5 角色黑盒假人驗貨（Persona QA）並依實機聽感微調低音/高音泛音比例與共鳴箱共振頻率。
 - 後續可選增強（待使用者評估）：節拍速度微調、錄音重播（純本機 Web Audio 事件序列）與其他常用調式（G 大調 / 五聲音階）。

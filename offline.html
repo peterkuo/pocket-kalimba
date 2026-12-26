@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#eae4d8">
-  <meta name="description" content="Pocket Kalimba — a walnut 17-key C-major thumb piano synthesized in real time with Web Audio. Multi-touch, glissando, numbered/letter labels, and 3 guided melodies. Fully offline.">
+  <meta name="description" content="Pocket Kalimba — a walnut 17-key C-major thumb piano synthesized in real time with Web Audio. Multi-touch, glissando, numbered/letter labels, and 4 guided melodies. Fully offline.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Pocket Kalimba">
   <meta property="og:description" content="A tactile 17-key C-major walnut kalimba synthesized offline with Karplus-Strong physical resonance, multi-touch glissando, and guided melodies.">
@@ -184,9 +184,10 @@ button:active {
 .readout-box {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   min-height: var(--tap-min);
-  min-width: 7.4rem;
+  min-width: 4.6rem;
   padding: 4px 10px;
   border-radius: var(--radius);
   background: #dfd7c9;
@@ -209,6 +210,10 @@ button:active {
   color: #5c4f41;
   min-width: 2.8rem;
   text-align: right;
+}
+
+.step-readout:empty {
+  display: none;
 }
 
 .pill-btn {
@@ -568,6 +573,22 @@ button:active {
   color: #2b1a04;
 }
 
+.tine.guide-pulse::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: rgba(255, 248, 214, 0.88);
+  box-shadow: 0 0 22px rgba(255, 224, 130, 0.95);
+  animation: tine-guide-flash 200ms ease-out forwards;
+}
+
+@keyframes tine-guide-flash {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
 .tine.struck {
   filter: brightness(1.12);
 }
@@ -627,9 +648,9 @@ button:active {
 
 .tine-keyhint {
   margin-top: 2px;
-  font-size: 0.56rem;
-  opacity: 0.42;
-  font-weight: 500;
+  font-size: 0.6rem;
+  opacity: 0.62;
+  font-weight: 600;
   display: none;
 }
 
@@ -666,11 +687,12 @@ button:active {
   user-select: text;
 }
 
-/* Non-shifting floating toast */
+/* Non-shifting floating toast (Top Layer via popover="manual") */
 .toast {
   position: fixed;
-  left: 50%;
-  bottom: max(20px, env(safe-area-inset-bottom, 0px) + 14px);
+  inset: auto auto max(20px, env(safe-area-inset-bottom, 0px) + 14px) 50%;
+  margin: 0;
+  border: 0;
   transform: translateX(-50%);
   background: #2b2118;
   color: #f6efe4;
@@ -983,6 +1005,17 @@ pre {
 
 /* Mobile portrait ergonomics */
 @media (max-width: 600px) {
+  body {
+    padding-inline:
+      max(4px, env(safe-area-inset-left, 0px))
+      max(4px, env(safe-area-inset-right, 0px));
+  }
+
+  .topbar,
+  .control-strip {
+    padding-inline: 6px;
+  }
+
   .topbar {
     gap: 6px;
     flex-wrap: nowrap;
@@ -1011,7 +1044,7 @@ pre {
   }
 
   .readout-box {
-    min-width: 6.4rem;
+    min-width: 4.2rem;
     padding-inline: 8px;
   }
 
@@ -1030,8 +1063,8 @@ pre {
   }
 
   .kalimba-body {
-    padding: 16px 8px 14px;
-    border-radius: 24px 24px 40px 40px;
+    padding: 14px 3px 12px;
+    border-radius: 18px 18px 34px 34px;
   }
 
   .kalimba-bridge-top {
@@ -1041,8 +1074,8 @@ pre {
   }
 
   .kalimba-keybed {
-    gap: 1.5px;
-    padding-inline: 6px;
+    gap: 1px;
+    padding-inline: 2px;
     margin-top: -4px;
   }
 
@@ -1052,22 +1085,31 @@ pre {
   }
 
   .tine-num {
-    font-size: 0.62rem;
+    font-size: 0.68rem;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
   }
 
   .tine-note {
-    font-size: 0.44rem;
+    font-size: 0.54rem;
+    font-weight: 700;
+    opacity: 0.92;
+    letter-spacing: -0.04em;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
   }
 
   .kalimba-keybed[data-labels="note"] .tine-note {
-    font-size: 0.48rem;
-    letter-spacing: -0.04em;
+    font-size: 0.58rem;
+    letter-spacing: -0.05em;
   }
 }
 
 /* Mobile landscape compact layout */
 @media (max-height: 460px) {
   .shell {
+    gap: 4px;
+  }
+
+  .topbar {
     gap: 6px;
   }
 
@@ -1077,7 +1119,7 @@ pre {
   }
 
   .kalimba-body {
-    padding: 10px 10px 8px;
+    padding: 10px 8px 8px;
   }
 
   .tine {
@@ -1105,7 +1147,7 @@ pre {
       <div class="title-group">
         <strong id="appTitle" data-text="appName">Pocket Kalimba</strong>
         <span class="meta-line" dir="ltr">
-          <small id="version">v001 · Beta</small>
+          <small id="version">v002 · Beta</small>
           <small class="byline">by TaiOne</small>
         </span>
       </div>
@@ -1135,6 +1177,12 @@ pre {
             <rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/>
           </svg>
         </button>
+        <button id="songReset" type="button" class="icon-btn" aria-label="Restart melody" hidden>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+        </button>
       </div>
     </section>
 
@@ -1158,7 +1206,7 @@ pre {
       </div>
     </section>
 
-    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden></div>
     <div id="errorBanner" class="error-banner" role="alert" hidden>
       <span data-text="errorFallback">Something went wrong. Reset settings to recover.</span>
       <button id="errorReset" type="button" data-text="resetPrefs">Reset settings</button>
@@ -1199,10 +1247,6 @@ pre {
       <label class="pref-row">
         <span data-text="sustainLabel">Resonance</span>
         <select id="sustainSelect"></select>
-      </label>
-      <label class="pref-row">
-        <span data-text="labelStyle">Key labels</span>
-        <select id="labelSelect"></select>
       </label>
       <label class="pref-row pref-check">
         <span data-text="hapticLabel">Haptic touch feedback</span>
@@ -1249,7 +1293,7 @@ SOFTWARE.</pre></details>
     </footer>
   </dialog>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1295,8 +1339,10 @@ const messages = {
     "songTwinkle": "Twinkle Twinkle",
     "songOde": "Ode to Joy",
     "songBee": "Lightly Row",
+    "songCanon": "Canon in C",
     "playDemo": "Play demo",
     "stopDemo": "Stop demo",
+    "restartMelody": "Restart melody",
     "labelToggleAria": "Cycle key label style",
     "labelBoth": "Both (1·C)",
     "labelNum": "Numbered (123)",
@@ -1362,8 +1408,10 @@ const messages = {
     "songTwinkle": "小星星",
     "songOde": "歡樂頌",
     "songBee": "小蜜蜂",
+    "songCanon": "卡農（高音版）",
     "playDemo": "播放示範",
     "stopDemo": "停止示範",
+    "restartMelody": "從頭開始",
     "labelToggleAria": "切換琴鍵標記",
     "labelBoth": "簡譜＋音名",
     "labelNum": "簡譜（123）",
@@ -1429,8 +1477,10 @@ const messages = {
     "songTwinkle": "小星星",
     "songOde": "欢乐颂",
     "songBee": "小蜜蜂",
+    "songCanon": "卡农（高音版）",
     "playDemo": "播放示范",
     "stopDemo": "停止示范",
+    "restartMelody": "重新开始",
     "labelToggleAria": "切换琴键标记",
     "labelBoth": "简谱＋音名",
     "labelNum": "简谱（123）",
@@ -1496,8 +1546,10 @@ const messages = {
     "songTwinkle": "きらきら星",
     "songOde": "歓喜の歌",
     "songBee": "ぶんぶんぶん",
+    "songCanon": "カノン（高音域）",
     "playDemo": "デモ再生",
     "stopDemo": "停止",
+    "restartMelody": "最初から弾く",
     "labelToggleAria": "キー表示の切り替え",
     "labelBoth": "両方（1・C）",
     "labelNum": "数字（123）",
@@ -1563,8 +1615,10 @@ const messages = {
     "songTwinkle": "작은 별",
     "songOde": "환희의 송가",
     "songBee": "꿀벌",
+    "songCanon": "캐논 (고음역)",
     "playDemo": "데모 재생",
     "stopDemo": "정지",
+    "restartMelody": "처음부터 다시",
     "labelToggleAria": "건반 표기 전환",
     "labelBoth": "모두 (1·C)",
     "labelNum": "숫자 (123)",
@@ -1630,8 +1684,10 @@ const messages = {
     "songTwinkle": "Estrellita",
     "songOde": "Oda a la alegría",
     "songBee": "Rema ligero",
+    "songCanon": "Canon en Do",
     "playDemo": "Reproducir demo",
     "stopDemo": "Detener demo",
+    "restartMelody": "Reiniciar melodía",
     "labelToggleAria": "Cambiar etiquetas",
     "labelBoth": "Ambas (1·C)",
     "labelNum": "Números (123)",
@@ -1697,8 +1753,10 @@ const messages = {
     "songTwinkle": "Brilha, brilha",
     "songOde": "Hino à Alegria",
     "songBee": "Remando leve",
+    "songCanon": "Cânone em Dó",
     "playDemo": "Tocar demo",
     "stopDemo": "Parar demo",
+    "restartMelody": "Reiniciar melodia",
     "labelToggleAria": "Alternar rótulos",
     "labelBoth": "Ambos (1·C)",
     "labelNum": "Números (123)",
@@ -1764,8 +1822,10 @@ const messages = {
     "songTwinkle": "Brille étoile",
     "songOde": "Ode à la joie",
     "songBee": "Petit bateau",
+    "songCanon": "Canon en do",
     "playDemo": "Lire la démo",
     "stopDemo": "Arrêter la démo",
+    "restartMelody": "Recommencer la mélodie",
     "labelToggleAria": "Changer les repères",
     "labelBoth": "Les deux (1·C)",
     "labelNum": "Chiffres (123)",
@@ -1831,8 +1891,10 @@ const messages = {
     "songTwinkle": "Funkel Stern",
     "songOde": "Ode an die Freude",
     "songBee": "Hänschen klein",
+    "songCanon": "Kanon in C",
     "playDemo": "Demo abspielen",
     "stopDemo": "Demo stoppen",
+    "restartMelody": "Melodie neu starten",
     "labelToggleAria": "Beschriftung umschalten",
     "labelBoth": "Beide (1·C)",
     "labelNum": "Zahlen (123)",
@@ -1898,8 +1960,10 @@ const messages = {
     "songTwinkle": "Brilla stellina",
     "songOde": "Inno alla gioia",
     "songBee": "Rema leggero",
+    "songCanon": "Canone in Do",
     "playDemo": "Riproduci demo",
     "stopDemo": "Ferma demo",
+    "restartMelody": "Ricomincia melodia",
     "labelToggleAria": "Cambia etichette",
     "labelBoth": "Entrambe (1·C)",
     "labelNum": "Numeri (123)",
@@ -1965,8 +2029,10 @@ const messages = {
     "songTwinkle": "Звёздочка",
     "songOde": "Ода к радости",
     "songBee": "Лёгкий мотив",
+    "songCanon": "Канон до мажор",
     "playDemo": "Играть демо",
     "stopDemo": "Стоп",
+    "restartMelody": "Начать заново",
     "labelToggleAria": "Переключить подписи",
     "labelBoth": "Оба (1·C)",
     "labelNum": "Цифры (123)",
@@ -2032,8 +2098,10 @@ const messages = {
     "songTwinkle": "Parla Yıldız",
     "songOde": "Neşeye Övgü",
     "songBee": "Küçük Arı",
+    "songCanon": "Do Majör Kanon",
     "playDemo": "Demoyu çal",
     "stopDemo": "Durdur",
+    "restartMelody": "Melodiyi baştan başlat",
     "labelToggleAria": "Etiketleri değiştir",
     "labelBoth": "İkisi (1·C)",
     "labelNum": "Rakam (123)",
@@ -2099,8 +2167,10 @@ const messages = {
     "songTwinkle": "تألّقي أيتها النجمة",
     "songOde": "نشيد الفرح",
     "songBee": "النحلة الصغيرة",
+    "songCanon": "كانون (نغمة عالية)",
     "playDemo": "تشغيل العرض",
     "stopDemo": "إيقاف العرض",
+    "restartMelody": "إعادة اللحن من البداية",
     "labelToggleAria": "تبديل علامات المفاتيح",
     "labelBoth": "كلاهما (1·C)",
     "labelNum": "أرقام (123)",
@@ -2166,8 +2236,10 @@ const messages = {
     "songTwinkle": "चमकता तारा",
     "songOde": "ओड टू जॉय",
     "songBee": "छोटी मधुमक्खी",
+    "songCanon": "कैनन (उच्च स्वर)",
     "playDemo": "डेमो चलाएँ",
     "stopDemo": "रोकें",
+    "restartMelody": "धुन फिर से शुरू करें",
     "labelToggleAria": "कुंजी लेबल बदलें",
     "labelBoth": "दोनों (1·C)",
     "labelNum": "अंक (123)",
@@ -2233,8 +2305,10 @@ const messages = {
     "songTwinkle": "টুইঙ্কল টুইঙ্কল",
     "songOde": "ওড টু জয়",
     "songBee": "ছোট মৌমাছি",
+    "songCanon": "ক্যানন (উচ্চ স্বর)",
     "playDemo": "ডেমো চালান",
     "stopDemo": "থামান",
+    "restartMelody": "সুর আবার শুরু করুন",
     "labelToggleAria": "কির লেবেল বদলান",
     "labelBoth": "উভয় (1·C)",
     "labelNum": "সংখ্যা (123)",
@@ -2300,8 +2374,10 @@ const messages = {
     "songTwinkle": "Bintang Kecil",
     "songOde": "Ode to Joy",
     "songBee": "Lebah Kecil",
+    "songCanon": "Kanon dalam C",
     "playDemo": "Putar demo",
     "stopDemo": "Hentikan",
+    "restartMelody": "Ulangi melodi",
     "labelToggleAria": "Ganti label bilah",
     "labelBoth": "Keduanya (1·C)",
     "labelNum": "Angka (123)",
@@ -2367,8 +2443,10 @@ const messages = {
     "songTwinkle": "Ngôi sao nhỏ",
     "songOde": "Khúc ca niềm vui",
     "songBee": "Ong nhỏ",
+    "songCanon": "Canon giọng Đô",
     "playDemo": "Phát mẫu",
     "stopDemo": "Dừng",
+    "restartMelody": "Chơi lại từ đầu",
     "labelToggleAria": "Đổi nhãn phím",
     "labelBoth": "Cả hai (1·C)",
     "labelNum": "Số (123)",
@@ -2434,8 +2512,10 @@ const messages = {
     "songTwinkle": "ดาวน้อยกะพริบ",
     "songOde": "บทเพลงแห่งความยินดี",
     "songBee": "ผึ้งน้อย",
+    "songCanon": "แคนนอน (เสียงสูง)",
     "playDemo": "เล่นตัวอย่าง",
     "stopDemo": "หยุด",
+    "restartMelody": "เริ่มเมโลดี้ใหม่",
     "labelToggleAria": "สลับป้ายคีย์",
     "labelBoth": "ทั้งคู่ (1·C)",
     "labelNum": "ตัวเลข (123)",
@@ -2506,7 +2586,7 @@ const KALIMBA_KEYS = [
   { note: 'E6', freq: 1318.51, jianpu: '3', oct: 2, key: 'e', marked: false, len: 0.39 }
 ];
 
-// Three public-domain melodies playable comfortably on C-major 17-key kalimba.
+// Four public-domain melodies playable comfortably on C-major 17-key kalimba.
 // Each step is [noteName, beats].
 const KALIMBA_SONGS = [
   {
@@ -2551,6 +2631,22 @@ const KALIMBA_SONGS = [
       ['G4', 1], ['E4', 1], ['E4', 2], ['F4', 1], ['D4', 1], ['D4', 2],
       ['C4', 1], ['E4', 1], ['G4', 1], ['G4', 1], ['C4', 4]
     ]
+  },
+  {
+    id: 'canon',
+    labelKey: 'songCanon',
+    bpm: 104,
+    steps: [
+      ['E5', 2], ['D5', 2], ['C5', 2], ['B4', 2],
+      ['A4', 2], ['G4', 2], ['A4', 2], ['B4', 2],
+      ['E6', 2], ['D6', 2], ['C6', 2], ['B5', 2],
+      ['A5', 2], ['G5', 2], ['A5', 2], ['B5', 2],
+      ['C6', 1], ['G5', 1], ['E5', 1], ['G5', 1], ['B5', 1], ['G5', 1], ['D5', 1], ['G5', 1],
+      ['A5', 1], ['E5', 1], ['C5', 1], ['E5', 1], ['G5', 1], ['D5', 1], ['B4', 1], ['D5', 1],
+      ['F5', 1], ['C5', 1], ['A4', 1], ['C5', 1], ['E5', 1], ['C5', 1], ['G4', 1], ['C5', 1],
+      ['F5', 1], ['A5', 1], ['G5', 1], ['F5', 1], ['G5', 1], ['B5', 1], ['D6', 1], ['B5', 1],
+      ['C6', 4]
+    ]
   }
 ];
 
@@ -2577,6 +2673,7 @@ class KalimbaSynth {
     this.dryGain = null;
     this.compressor = null;
     this.bufferCache = new Map();
+    this.warmupTimer = null;
     this.volume = 0.8;
     this.tone = 'warm';
     this.sustain = 'standard';
@@ -2652,7 +2749,41 @@ class KalimbaSynth {
     this.compressor = compressor;
     this.master = master;
     this.applyToneFilter();
+    this.scheduleWarmup();
     return ctx;
+  }
+
+  cancelWarmup() {
+    if (this.warmupTimer !== null) {
+      clearTimeout(this.warmupTimer);
+      this.warmupTimer = null;
+    }
+  }
+
+  scheduleWarmup() {
+    this.cancelWarmup();
+    if (!this.ctx) return;
+    const tone = this.tone;
+    const sustain = this.sustain;
+    let cursor = 0;
+    const step = () => {
+      this.warmupTimer = null;
+      if (!this.ctx || this.tone !== tone || this.sustain !== sustain) return;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      while (cursor < KALIMBA_KEYS.length) {
+        const freq = KALIMBA_KEYS[cursor].freq;
+        cursor += 1;
+        const key = freq.toFixed(2) + ':' + tone + ':' + sustain;
+        if (!this.bufferCache.has(key)) {
+          this.getBuffer(freq, tone, sustain);
+          break;
+        }
+      }
+      if (cursor < KALIMBA_KEYS.length) {
+        this.warmupTimer = setTimeout(step, 18);
+      }
+    };
+    this.warmupTimer = setTimeout(step, 40);
   }
 
   createChamberIR(ctx) {
@@ -2693,11 +2824,13 @@ class KalimbaSynth {
     if (tone !== 'warm' && tone !== 'bright' && tone !== 'soft') return;
     this.tone = tone;
     this.applyToneFilter();
+    if (this.ctx) this.scheduleWarmup();
   }
 
   setSustain(sustain) {
     if (sustain !== 'standard' && sustain !== 'long') return;
     this.sustain = sustain;
+    if (this.ctx) this.scheduleWarmup();
   }
 
   applyToneFilter() {
@@ -2835,6 +2968,7 @@ class KalimbaSynth {
   }
 
   suspend() {
+    this.cancelWarmup();
     if (this.ctx && this.ctx.state === 'running') {
       this.ctx.suspend().catch(() => {});
     }
@@ -2906,6 +3040,7 @@ const songSelect = el('songSelect');
 const demoToggle = el('demoToggle');
 const demoIconPlay = el('demoIconPlay');
 const demoIconStop = el('demoIconStop');
+const songReset = el('songReset');
 const noteReadout = el('noteReadout');
 const stepReadout = el('stepReadout');
 const labelToggle = el('labelToggle');
@@ -2918,7 +3053,6 @@ const volumeRange = el('volumeRange');
 const volumeValue = el('volumeValue');
 const toneSelect = el('toneSelect');
 const sustainSelect = el('sustainSelect');
-const labelSelect = el('labelSelect');
 const hapticToggle = el('hapticToggle');
 
 const tineNodes = [];
@@ -2933,6 +3067,7 @@ let isDemoPlaying = false;
 let demoTimer = null;
 let toastTimer = null;
 let glowTimer = null;
+let guidePulseTimer = null;
 
 function activeLang() {
   return choice || detectLanguage(navigator.languages, navigator.language);
@@ -2945,8 +3080,15 @@ function tNow() {
 function showToast(text) {
   toastEl.textContent = text;
   toastEl.hidden = false;
+  if (typeof toastEl.showPopover === 'function') {
+    try { toastEl.hidePopover(); } catch {}
+    try { toastEl.showPopover(); } catch {}
+  }
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
+    if (typeof toastEl.hidePopover === 'function') {
+      try { toastEl.hidePopover(); } catch {}
+    }
     toastEl.hidden = true;
   }, 1800);
 }
@@ -3021,7 +3163,6 @@ function applyLabelMode(mode) {
   prefs.labels = mode;
   tineBed.dataset.labels = mode;
   labelModeText.textContent = labelCodeText(mode);
-  labelSelect.value = mode;
   savePrefs(prefs);
 }
 
@@ -3029,15 +3170,18 @@ function getSongById(id) {
   return KALIMBA_SONGS.find(song => song.id === id) || null;
 }
 
-function updateGuideUI() {
-  for (const node of tineNodes) node.classList.remove('guide');
+function updateGuideUI(pulse = false) {
+  clearTimeout(guidePulseTimer);
+  for (const node of tineNodes) node.classList.remove('guide', 'guide-pulse');
   const song = getSongById(currentSongId);
   if (!song) {
     stepReadout.textContent = '';
     demoToggle.disabled = true;
+    songReset.hidden = true;
     return;
   }
   demoToggle.disabled = false;
+  songReset.hidden = false;
   const total = song.steps.length;
   const idx = Math.max(0, Math.min(total - 1, guideStep));
   const paddedCur = String(idx + 1).padStart(2, '0');
@@ -3046,7 +3190,13 @@ function updateGuideUI() {
   const [targetNote] = song.steps[idx];
   const tineIdx = noteToIndex.get(targetNote);
   if (tineIdx !== undefined && tineNodes[tineIdx]) {
-    tineNodes[tineIdx].classList.add('guide');
+    const targetNode = tineNodes[tineIdx];
+    targetNode.classList.add('guide');
+    if (pulse) {
+      void targetNode.offsetWidth;
+      targetNode.classList.add('guide-pulse');
+      guidePulseTimer = setTimeout(() => targetNode.classList.remove('guide-pulse'), 240);
+    }
   }
 }
 
@@ -3075,7 +3225,7 @@ function scheduleDemoStep() {
   }
   const [noteName, beats] = song.steps[guideStep];
   const idx = noteToIndex.get(noteName);
-  updateGuideUI();
+  updateGuideUI(true);
   if (idx !== undefined) {
     pluck(idx, 0.9, true);
   }
@@ -3126,6 +3276,10 @@ function pluck(index, velocity = 1, fromDemo = false) {
 
   // Advance guided melody when the player plucks the highlighted tine
   if (!fromDemo) {
+    if (isDemoPlaying) {
+      stopDemo();
+      updateGuideUI(false);
+    }
     const song = getSongById(currentSongId);
     if (song && guideStep < song.steps.length) {
       const [expectedNote] = song.steps[guideStep];
@@ -3133,10 +3287,10 @@ function pluck(index, velocity = 1, fromDemo = false) {
         guideStep += 1;
         if (guideStep >= song.steps.length) {
           guideStep = 0;
-          updateGuideUI();
+          updateGuideUI(true);
           showToast(tNow().melodyComplete);
         } else {
-          updateGuideUI();
+          updateGuideUI(true);
         }
       }
     }
@@ -3199,13 +3353,6 @@ function populateSelectOptions() {
     new Option(t.sustainLong, 'long')
   );
   sustainSelect.value = prefs.sustain;
-
-  labelSelect.replaceChildren(
-    new Option(t.labelBoth, 'both'),
-    new Option(t.labelNum, 'num'),
-    new Option(t.labelNote, 'note')
-  );
-  labelSelect.value = prefs.labels;
 }
 
 function translate() {
@@ -3224,6 +3371,7 @@ function translate() {
   el('songSelect').setAttribute('aria-label', t.melodyLabel);
   el('labelToggle').setAttribute('aria-label', t.labelToggleAria);
   demoToggle.setAttribute('aria-label', isDemoPlaying ? t.stopDemo : t.playDemo);
+  songReset.setAttribute('aria-label', t.restartMelody);
 
   for (const node of document.querySelectorAll('[data-text]')) {
     const key = node.dataset.text;
@@ -3285,6 +3433,13 @@ demoToggle.onclick = () => {
   else startDemo();
 };
 
+songReset.onclick = () => {
+  if (!currentSongId) return;
+  stopDemo();
+  guideStep = 0;
+  updateGuideUI(true);
+};
+
 el('help').onclick = () => {
   shareFallback.hidden = true;
   dialog.showModal();
@@ -3310,10 +3465,6 @@ sustainSelect.onchange = () => {
   prefs.sustain = sustainSelect.value;
   synth.setSustain(prefs.sustain);
   savePrefs(prefs);
-};
-
-labelSelect.onchange = () => {
-  applyLabelMode(labelSelect.value);
 };
 
 hapticToggle.checked = prefs.haptic;
